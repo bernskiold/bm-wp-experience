@@ -45,6 +45,20 @@ $bm-accent-darker: #102f6f;
 	--wp-components-color-accent-darker-20: #{$bm-accent-darker};
 }
 
+.wp-core-ui .button,
+.wp-core-ui .button-secondary {
+	color: $bm-accent;
+	border-color: $bm-accent;
+
+	&:hover,
+	&:focus {
+		color: $bm-accent-dark;
+		border-color: $bm-accent-dark;
+	}
+}
+
+// Primary buttons also carry the .button class, so this must come after the
+// .button rules above, or they turn the text the same blue as the background.
 .wp-core-ui .button-primary {
 	background: $bm-accent;
 	border-color: $bm-accent;
@@ -64,18 +78,6 @@ $bm-accent-darker: #102f6f;
 	&:active {
 		background: $bm-accent-darker;
 		border-color: $bm-accent-darker;
-	}
-}
-
-.wp-core-ui .button,
-.wp-core-ui .button-secondary {
-	color: $bm-accent;
-	border-color: $bm-accent;
-
-	&:hover,
-	&:focus {
-		color: $bm-accent-dark;
-		border-color: $bm-accent-dark;
 	}
 }
 
