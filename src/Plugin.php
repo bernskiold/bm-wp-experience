@@ -8,7 +8,7 @@ use Bernskiold\WP\Experience\Core\BasePlugin;
 class Plugin extends BasePlugin {
 
 	protected static string $slug = 'bm-wp-experience';
-	protected static string $version = '4.0.0';
+	protected static string $version = '4.0.1';
 	protected static string $textdomain = 'bm-wp-experience';
 	protected static string $plugin_file_path = BM_WP_EXPERIENCE_FILE_PATH;
 

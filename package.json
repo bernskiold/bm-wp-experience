@@ -1,6 +1,6 @@
 {
 	"name": "bm-wp-experience",
-	"version": "4.0.0",
+	"version": "4.0.1",
 	"description": "Provides an opinionated WordPress experience with clean-up and tweaks that we at Bernskiold have found runs WordPress best.",
 	"private": true,
 	"scripts": {

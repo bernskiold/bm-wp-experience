@@ -2,12 +2,30 @@
 
 All notable changes to this project will be documented in this file. This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 4.0.1 - 2026-12-14
+
+### What's Changed
+
+* Prepare CHANGELOG for release by @ErikBernskiold in https://github.com/bernskiold/bm-wp-experience/pull/222
+* Release from a manually triggered workflow by @ErikBernskiold in https://github.com/bernskiold/bm-wp-experience/pull/223
+* Bump friendsofphp/php-cs-fixer from 3.95.29 to 3.95.30 in the composer-minor-patch group by @dependabot\[bot\] in https://github.com/bernskiold/bm-wp-experience/pull/224
+* Bump vite from 8.3.6 to 8.3.8 in the npm-minor-patch group by @dependabot\[bot\] in https://github.com/bernskiold/bm-wp-experience/pull/225
+* Bump the composer-minor-patch group with 3 updates by @dependabot\[bot\] in https://github.com/bernskiold/bm-wp-experience/pull/226
+* Bump the npm-minor-patch group with 4 updates by @dependabot\[bot\] in https://github.com/bernskiold/bm-wp-experience/pull/227
+* Bump phpstan/phpstan from 2.3.6 to 2.3.7 in the composer-minor-patch group by @dependabot\[bot\] in https://github.com/bernskiold/bm-wp-experience/pull/229
+* Bump vitest from 5.1.1 to 5.1.2 in the npm-minor-patch group by @dependabot\[bot\] in https://github.com/bernskiold/bm-wp-experience/pull/230
+* Keep primary button text white in the admin theme by @annlickander in https://github.com/bernskiold/bm-wp-experience/pull/235
+
+**Full Changelog**: https://github.com/bernskiold/bm-wp-experience/compare/4.0.0...4.0.1
+
 ## 4.0.0 - 2026-11-07
 
 ### Requirements
+
 - **PHP 8.2** or later and **WordPress 7.0** or later are now required.
 
 ### Two-factor authentication improvements
+
 - Stricter verification flow: each sign-in and setup step is tied to a short-lived, single-use session.
 - Attempt limiting: after 5 incorrect codes for an account, or 20 from one IP address, verification pauses for 15 minutes. Limits are filterable (`bm_wpexp_two_factor_max_attempts`, `bm_wpexp_two_factor_lockout_duration`, `bm_wpexp_two_factor_client_ip`).
 - Each verification code is accepted only once.
@@ -15,11 +33,13 @@ All notable changes to this project will be documented in this file. This projec
 - Two-factor screens no longer depend on Alpine.js; scripts and styles are enqueued properly.
 
 ### Please note
+
 - **REST API basic auth:** accounts with two-factor enabled must use an **Application Password** (Users → Profile → Application Passwords) for basic auth. Integrations using such an account's regular password will receive a 401 until switched. Accounts without two-factor are unaffected.
 - **XML-RPC is now disabled** on all sites (affects Jetpack's legacy connection, older mobile app logins and pingbacks). To re-enable, add `add_filter( 'bm_wpexp_disable_xmlrpc', '__return_false' );` in a plugin or mu-plugin.
 - Two-factor code screens time out after 10 minutes, and signing in twice within the same 30 seconds requires waiting for the next code.
 
 ### Changed
+
 - PHP 8.2 modernisation and additional hardening.
 - oEmbed discovery links are now removed correctly on WordPress 7.
 - Fixed the response-headers rules not being removed on deactivation.
@@ -30,6 +50,7 @@ All notable changes to this project will be documented in this file. This projec
 - Plugin updates use plugin-update-checker 6.
 
 ### Development
+
 - Build moved from Laravel Mix to `@wordpress/scripts` 37 on Node 26.
 - PHPUnit (145 tests) and Vitest suites, running on PHP 8.2–8.5 × WordPress 7.0 and latest via the shared Bernskiold workflows.
 
@@ -360,20 +381,20 @@ Fixes a bug where faulty code was introduced in the Mail module.
 
 - An `is_plugin_active` check would fail on some environments.
 
-## [2.2.0] - 2021-10-07
+## \[2.2.0\] - 2021-10-07
 
 ### Changed
 
 - By default, custom CSS will no longer be split out to its own file. To continue doing this, set `bm_wpexp_custom_css_as_file` to true.
 - If `bm_wpexp_custom_css_as_file` is set to true, we will now hook into the inline small CSS system which inlines small CSS files automatically up to a global limit per page.
 
-## [2.1.1] - 2021-08-27
+## \[2.1.1\] - 2021-08-27
 
 ### Added
 
 - Added filter to hide only the BM help widget.
 
-## [2.1.0] - 2021-07-31
+## \[2.1.0\] - 2021-07-31
 
 ### Added
 
@@ -383,7 +404,7 @@ Fixes a bug where faulty code was introduced in the Mail module.
 
 - Fixed a few PHP warnings (isset and static function call).
 
-## [2.0.0] - 2021-07-16
+## \[2.0.0\] - 2021-07-16
 
 ### Added
 
@@ -409,7 +430,7 @@ Fixes a bug where faulty code was introduced in the Mail module.
 
 - Dashboard widgets are now removed on network admin too.
 
-## [1.4.0] - 2021-03-12
+## \[1.4.0\] - 2021-03-12
 
 ### Added
 
@@ -427,7 +448,7 @@ Fixes a bug where faulty code was introduced in the Mail module.
 
 - `bm_wpexp_test_tlds` no longer exists as it is not necessary.
 
-## [1.3.0] - 2021-01-30
+## \[1.3.0\] - 2021-01-30
 
 ### Added
 
@@ -442,7 +463,7 @@ Fixes a bug where faulty code was introduced in the Mail module.
 
 - Custom styles weren't loaded in the editor.
 
-## [1.2.0] - 2020-10-17
+## \[1.2.0\] - 2020-10-17
 
 ### Added
 
@@ -461,7 +482,7 @@ Fixes a bug where faulty code was introduced in the Mail module.
 - Support beacon because of low usage.
 - Non-working ACF license management.
 
-## [1.1.1] - 2020-10-04
+## \[1.1.1\] - 2020-10-04
 
 ### Added
 
@@ -480,7 +501,7 @@ Fixes a bug where faulty code was introduced in the Mail module.
 
 - Unused folders that were left as placeholders.
 
-## [1.1.0] - 2020-08-12
+## \[1.1.0\] - 2020-08-12
 
 ### Added
 

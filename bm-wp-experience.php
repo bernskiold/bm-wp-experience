@@ -3,7 +3,7 @@
  * Plugin Name: Bernskiold WP Experience
  * Plugin URI:  https://www.bernskiold.com
  * Description: Provides an opinionated WordPress experience with clean-up and tweaks that we at Bernskiold have found runs WordPress best.
- * Version:     4.0.0
+ * Version:     4.0.1
  * Author:      Bernskiold
  * Author URI:  https://www.bernskiold.com
  * Text Domain: bm-wp-experience
