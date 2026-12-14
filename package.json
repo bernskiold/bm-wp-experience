@@ -28,11 +28,11 @@
 		"npm": ">=11"
 	},
 	"devDependencies": {
-		"@wordpress/dependency-extraction-webpack-plugin": "^7.2.0",
-		"@wordpress/scripts": "^37.2.0",
-		"globals": "^17.14.0",
+		"@wordpress/dependency-extraction-webpack-plugin": "^7.3.0",
+		"@wordpress/scripts": "^37.3.0",
+		"globals": "^17.15.0",
 		"jsdom": "^31.0.1",
-		"vite": "^8.3.8",
+		"vite": "^8.4.1",
 		"vitest": "^5.1.2",
 		"webpack-remove-empty-scripts": "^1.1.1"
 	}
