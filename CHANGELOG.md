@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file. This projec
 
 ### Added
 
+* Send security events (sign-ins, credentials, users and roles, updates, plugins and themes, key settings, exports and failed mail) to Better Stack, with a heartbeat that Oh Dear can monitor. Off until `BM_WP_BETTER_STACK_SOURCE_TOKEN` and `BM_WP_BETTER_STACK_INGESTING_HOST` are defined. See "Setting up Telemetry" in the README.
 * Disable the `/random/` content redirect added in WordPress 7.2 by default, so visitors can't land on random posts of any public post type. Re-enable with `add_filter( 'bm_wpexp_enable_random_content_redirect', '__return_true' );`, then flush the rewrite rules. Has no effect before WordPress 7.2.
 
 ### Changed

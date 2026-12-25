@@ -87,6 +87,7 @@ For almost every feature there is a filter, constant or action allowing you to c
 ### Monitoring
 
 - Added a REST API endpoint for Oh Dear that we use for monitoring client sites.
+- Send security events to Better Stack, with a heartbeat for Oh Dear. See [Setting up Telemetry](#setting-up-telemetry).
 
 ### Plugins
 
@@ -307,3 +308,51 @@ define( 'BM_WP_OH_DEAR_SECRET', 'my-secret-here' );
 
 The same secret needs to be defined in OhDear's settings. It will then be sent via all requests to the API. The secrets in OhDear and the application must match for proper
 authentication.
+
+## Setting up Telemetry
+
+Telemetry sends security events to [Better Stack](https://betterstack.com). Create an HTTP source in Better Stack, then add its token and ingesting host (without `https://`)
+to your config:
+
+```php
+define( 'BM_WP_BETTER_STACK_SOURCE_TOKEN', 'my-source-token' );
+define( 'BM_WP_BETTER_STACK_INGESTING_HOST', 's1234.eu-nbg-2.betterstackdata.com' );
+define( 'BM_WP_TELEMETRY_HEARTBEAT_URL', 'https://ping.ohdear.app/my-ping-id' );
+```
+
+Only production sites send events. Set `BM_WP_TELEMETRY_OUTSIDE_PRODUCTION` to `true` to send them from other environments too. Use a separate heartbeat URL for those.
+
+| Area | Events |
+| --- | --- |
+| Sign-ins | `auth.login`, `auth.login_failed`, `auth.two_factor_failed`, `auth.password_reset_requested` |
+| Credentials | `auth.password_changed`, `auth.two_factor_enabled`, `auth.two_factor_disabled`, `auth.application_password_created`, `auth.application_password_deleted` |
+| Users | `user.created`, `user.deleted`, `user.removed_from_site`, `user.email_changed`, `user.role_changed`, `user.super_admin_granted`, `user.super_admin_revoked` |
+| Roles | `role.permissions_changed` |
+| Plugins | `plugin.installed`, `plugin.updated`, `plugin.activated`, `plugin.deactivated`, `plugin.deleted` |
+| Themes | `theme.installed`, `theme.updated`, `theme.activated`, `theme.deleted` |
+| WordPress | `core.updated` |
+| Exports and mail | `content.exported`, `mail.failed` |
+| File editor | `file_editor.opened`, `file_editor.blocked` |
+| Settings | `setting.changed` for `siteurl`, `home`, `admin_email`, `users_can_register` and `default_role` |
+| Heartbeat | `telemetry.heartbeat` |
+
+Each event includes the site, the environment, the IP address and the signed-in user. These are personal data, so set a suitable retention time in Better Stack. Passwords are
+never sent, and neither are usernames that do not exist on the site.
+
+A `plugin.activated` event with `direct` set to `true` means that code changed the list of active plugins without WordPress's activation hook. A few plugins and tools do this
+for good reasons, but malware does it too.
+
+Behind a proxy, use the `bm_wpexp_two_factor_client_ip` filter to return the visitor's IP address. Two-factor authentication uses the same filter.
+
+WordPress only reports changes made through WordPress, including WP-CLI. Files changed over SFTP or by a deploy, and changes made directly in the database, are not logged. The same goes for files saved in the built-in file editor, which
+this plugin disables by default. Opening the editor, or being denied access to it, is logged. Exports made with
+`wp export` are not logged either.
+
+### Heartbeat
+
+Every five minutes the site sends a heartbeat event to Better Stack. It pings Oh Dear only after Better Stack has accepted the event. In Oh Dear, add a scheduled task with a
+frequency of 5 minutes and a grace time of 10 minutes, and use its ping URL as `BM_WP_TELEMETRY_HEARTBEAT_URL`.
+
+WordPress runs its cron only when somebody visits the site. Run `wp-cron.php` from a system cron at least every five minutes, or a quiet site will trigger false alerts.
+
+If Better Stack cannot be reached, the site keeps up to 500 events and sends them with the next successful heartbeat.

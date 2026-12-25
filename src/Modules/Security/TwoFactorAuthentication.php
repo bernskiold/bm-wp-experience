@@ -309,7 +309,7 @@ class TwoFactorAuthentication implements Hookable {
 		return (int) apply_filters( 'bm_wpexp_two_factor_lockout_duration', 15 * MINUTE_IN_SECONDS );
 	}
 
-	protected static function get_client_ip(): string {
+	public static function get_client_ip(): string {
 		return (string) apply_filters( 'bm_wpexp_two_factor_client_ip', sanitize_text_field( wp_unslash( (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) ) ) );
 	}
 
@@ -535,7 +535,20 @@ class TwoFactorAuthentication implements Hookable {
 	}
 
 	public static function set_user_two_factor_enabled( bool $enabled = true, ?int $user_id = null ): bool {
-		return update_user_meta( self::maybe_get_current_user_id( $user_id ), self::TWO_FACTOR_STATUS_META_KEY, $enabled );
+		$user_id = self::maybe_get_current_user_id( $user_id );
+		$changed = (bool) update_user_meta( $user_id, self::TWO_FACTOR_STATUS_META_KEY, $enabled );
+
+		if ( $changed ) {
+			/**
+			 * Fires when two-factor authentication is turned on or off for a user.
+			 *
+			 * @param int  $user_id User ID.
+			 * @param bool $enabled Whether two-factor is now on.
+			 */
+			do_action( 'bm_wpexp_two_factor_status_changed', $user_id, $enabled );
+		}
+
+		return $changed;
 	}
 
 	protected static function maybe_get_current_user_id( ?int $user_id = null ): int {
@@ -656,6 +669,13 @@ class TwoFactorAuthentication implements Hookable {
 
 		wp_set_auth_cookie( $user_id, ! empty( $session['remember'] ) );
 
+		/**
+		 * Fires when a user has signed in with a two-factor or backup code.
+		 *
+		 * @param int $user_id User ID.
+		 */
+		do_action( 'bm_wpexp_two_factor_login', $user_id );
+
 		$redirect_to = ! empty( $session['redirect_to'] ) ? $session['redirect_to'] : admin_url();
 
 		wp_safe_redirect( wp_validate_redirect( $redirect_to, admin_url() ) );
@@ -711,6 +731,14 @@ class TwoFactorAuthentication implements Hookable {
 	 * attempts are paused.
 	 */
 	protected static function render_failed_attempt( string $template, string $result, string $token, int $user_id, string $error ): void {
+		/**
+		 * Fires when a two-factor or backup code is rejected during sign-in.
+		 *
+		 * @param int    $user_id User ID.
+		 * @param string $result  'invalid', or 'locked' when attempts are paused.
+		 */
+		do_action( 'bm_wpexp_two_factor_login_failed', $user_id, $result );
+
 		if ( 'locked' === $result ) {
 			self::end_session( $token );
 			wp_safe_redirect( add_query_arg( 'bmwp_2fa', 'locked', wp_login_url() ) );
