@@ -48,14 +48,23 @@ class Telemetry extends Module {
 		add_action( 'wp_login_failed', [ self::class, 'log_failed_login' ], 10, 2 );
 		add_action( 'bm_wpexp_two_factor_login_failed', [ self::class, 'log_failed_two_factor' ], 10, 2 );
 		add_action( 'wp_create_application_password', [ self::class, 'log_application_password' ], 10, 2 );
+		add_action( 'wp_delete_application_password', [ self::class, 'log_deleted_application_password' ], 10, 2 );
+		add_action( 'bm_wpexp_two_factor_status_changed', [ self::class, 'log_two_factor_status' ], 10, 2 );
+		add_action( 'retrieve_password', [ self::class, 'log_password_reset_request' ] );
+		add_action( 'wp_set_password', [ self::class, 'log_changed_password' ], 10, 3 );
 
 		add_action( 'user_register', [ self::class, 'log_new_user' ] );
+		add_action( 'profile_update', [ self::class, 'log_changed_email' ], 10, 2 );
+		add_action( 'deleted_user', [ self::class, 'log_deleted_user' ], 10, 3 );
+		add_action( 'remove_user_from_blog', [ self::class, 'log_removed_user' ], 10, 2 );
 		add_action( 'add_user_meta', [ self::class, 'log_first_roles' ], 10, 3 );
 		add_action( 'update_user_meta', [ self::class, 'log_changed_roles' ], 10, 4 );
 		add_action( 'granted_super_admin', [ self::class, 'log_super_admin_granted' ] );
 		add_action( 'revoked_super_admin', [ self::class, 'log_super_admin_revoked' ] );
 
 		add_action( 'upgrader_process_complete', [ self::class, 'log_install' ], 10, 2 );
+		add_filter( 'upgrader_install_package_result', [ self::class, 'log_update' ], PHP_INT_MAX, 2 );
+		add_action( '_core_updated_successfully', [ self::class, 'log_core_update' ] );
 		add_action( 'activated_plugin', [ self::class, 'log_activated_plugin' ], 10, 2 );
 		add_action( 'deactivated_plugin', [ self::class, 'log_deactivated_plugin' ], 10, 2 );
 		add_action( 'deleted_plugin', [ self::class, 'log_deleted_plugin' ], 10, 2 );
@@ -69,6 +78,9 @@ class Telemetry extends Module {
 		foreach ( self::WATCHED_OPTIONS as $option ) {
 			add_action( "update_option_{$option}", [ self::class, 'log_changed_option' ], 10, 3 );
 		}
+
+		add_action( 'export_wp', [ self::class, 'log_export' ] );
+		add_action( 'wp_mail_failed', [ self::class, 'log_failed_mail' ] );
 
 		add_action( 'shutdown', [ self::class, 'flush' ], PHP_INT_MAX );
 
@@ -166,6 +178,43 @@ class Telemetry extends Module {
 		], 'warning' );
 	}
 
+	public static function log_deleted_application_password( int $user_id, array $item ): void {
+		$user = self::describe_user( get_userdata( $user_id ) );
+
+		self::record( 'auth.application_password_deleted', "Application password deleted for {$user['login']}", [
+			'target_user' => $user,
+			'name'        => $item['name'],
+			'uuid'        => $item['uuid'],
+		] );
+	}
+
+	public static function log_two_factor_status( int $user_id, bool $enabled ): void {
+		$user   = self::describe_user( get_userdata( $user_id ) );
+		$status = $enabled ? 'enabled' : 'disabled';
+
+		self::record( "auth.two_factor_{$status}", "Two-factor {$status} for {$user['login']}", [ 'target_user' => $user ], $enabled ? 'info' : 'warning' );
+	}
+
+	public static function log_password_reset_request( string $username ): void {
+		self::record( 'auth.password_reset_requested', "Password reset requested for {$username}", [
+			'target_user' => self::describe_user( get_user_by( 'login', $username ) ),
+		] );
+	}
+
+	/**
+	 * Core also calls this for a new user, and when it re-hashes an unchanged
+	 * password at login. The stored hash then already matches the password.
+	 */
+	public static function log_changed_password( string $password, int $user_id, WP_User $old_user ): void {
+		if ( wp_check_password( $password, $old_user->user_pass, $user_id ) ) {
+			return;
+		}
+
+		self::record( 'auth.password_changed', "Password changed for {$old_user->user_login}", [
+			'target_user' => self::describe_user( $old_user ),
+		], 'warning' );
+	}
+
 	// ---------------------------------------------------------------------
 	// Users and roles.
 	// ---------------------------------------------------------------------
@@ -174,6 +223,33 @@ class Telemetry extends Module {
 		$user = self::describe_user( get_userdata( $user_id ) );
 
 		self::record( 'user.created', "New user {$user['login']}", [ 'target_user' => $user ] );
+	}
+
+	/**
+	 * The addresses themselves are left out.
+	 */
+	public static function log_changed_email( int $user_id, WP_User $old_user ): void {
+		$user = get_userdata( $user_id );
+
+		if ( $user && $user->user_email !== $old_user->user_email ) {
+			self::record( 'user.email_changed', "Email address of {$user->user_login} changed", [ 'target_user' => self::describe_user( $user ) ], 'warning' );
+		}
+	}
+
+	/**
+	 * @param int|null $reassign User who takes over the content.
+	 */
+	public static function log_deleted_user( int $user_id, $reassign, WP_User $user ): void {
+		self::record( 'user.deleted', "User {$user->user_login} deleted", [ 'target_user' => self::describe_user( $user ) ], 'warning' );
+	}
+
+	public static function log_removed_user( int $user_id, int $site_id ): void {
+		$user = self::describe_user( get_userdata( $user_id ) );
+
+		self::record( 'user.removed_from_site', "{$user['login']} removed from site {$site_id}", [
+			'target_user' => $user,
+			'site_id'     => $site_id,
+		] );
 	}
 
 	/**
@@ -252,6 +328,28 @@ class Telemetry extends Module {
 		}
 	}
 
+	/**
+	 * Runs once per package, also in bulk and automatic updates, and knows
+	 * whether that package succeeded.
+	 *
+	 * @param array|WP_Error $result
+	 *
+	 * @return array|WP_Error
+	 */
+	public static function log_update( $result, array $hook_extra ) {
+		foreach ( [ 'plugin', 'theme' ] as $type ) {
+			if ( ! empty( $hook_extra[ $type ] ) && ! is_wp_error( $result ) ) {
+				self::record( "{$type}.updated", ucfirst( $type ) . " {$hook_extra[ $type ]} updated", [ $type => $hook_extra[ $type ] ] );
+			}
+		}
+
+		return $result;
+	}
+
+	public static function log_core_update( string $version ): void {
+		self::record( 'core.updated', "WordPress updated to {$version}", [ 'version' => $version ] );
+	}
+
 	public static function log_activated_plugin( string $plugin, bool $network_wide ): void {
 		self::record( 'plugin.activated', "Plugin {$plugin} activated", [
 			'plugin'       => $plugin,
@@ -312,6 +410,24 @@ class Telemetry extends Module {
 			'setting' => $option,
 			'old'     => (string) $old,
 			'new'     => (string) $new,
+		], 'warning' );
+	}
+
+	// ---------------------------------------------------------------------
+	// Exports and mail.
+	// ---------------------------------------------------------------------
+
+	public static function log_export( array $args ): void {
+		self::record( 'content.exported', 'Content exported', [ 'content' => $args['content'] ?? 'all' ], 'warning' );
+	}
+
+	/**
+	 * The error data holds the whole message, and the error text can name the
+	 * recipient. Neither is sent.
+	 */
+	public static function log_failed_mail( WP_Error $error ): void {
+		self::record( 'mail.failed', 'An email could not be sent', [
+			'reason' => preg_replace( '/\S+@\S+/', '[email]', $error->get_error_message() ),
 		], 'warning' );
 	}
 

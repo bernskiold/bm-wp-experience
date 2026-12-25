@@ -6,6 +6,7 @@ use Bernskiold\WP\Experience\Modules\Security\TwoFactorAuthentication;
 use Bernskiold\WP\Experience\Modules\Telemetry;
 use PragmaRX\Google2FA\Google2FA;
 use WP_Application_Passwords;
+use WP_Error;
 
 class TelemetryTest extends TestCase {
 
@@ -193,6 +194,50 @@ class TelemetryTest extends TestCase {
 		$this->assertSame( [ [ 'editor' ], [ 'administrator' ] ], [ $events[2]['context']['old'], $events[2]['context']['new'] ] );
 		$this->assertSame( [ 'info', 'warning' ], [ $events[0]['level'], $events[2]['level'] ] );
 		$this->assertSame( 'jane', $events[2]['user']['login'] );
+	}
+
+	public function test_only_real_password_changes_are_sent_and_never_the_password(): void {
+		// Core re-hashes an unchanged password at login the same way.
+		wp_set_password( self::PASSWORD, $this->user_id );
+		$this->assertSame( [], $this->sent_events() );
+
+		wp_set_password( 'n3w-secret-one', $this->user_id );
+		wp_update_user( [ 'ID' => $this->user_id, 'user_pass' => 'n3w-secret-two' ] );
+
+		$events = $this->sent_events();
+
+		$this->assertSame( [ 'auth.password_changed', 'auth.password_changed' ], array_column( $events, 'event' ) );
+		$this->assertStringNotContainsString( 'n3w-secret', wp_json_encode( $events ) );
+	}
+
+	public function test_account_changes_are_sent(): void {
+		TwoFactorAuthentication::set_user_two_factor_enabled( true, $this->user_id );
+		TwoFactorAuthentication::set_user_two_factor_enabled( true, $this->user_id );
+		TwoFactorAuthentication::set_user_two_factor_enabled( false, $this->user_id );
+		wp_update_user( [ 'ID' => $this->user_id, 'user_email' => 'new@example.org' ] );
+		wp_update_user( [ 'ID' => $this->user_id, 'first_name' => 'Jane' ] );
+		wp_delete_user( $this->user_id );
+
+		$events = $this->sent_events();
+
+		$this->assertSame( [ 'auth.two_factor_enabled', 'auth.two_factor_disabled', 'user.email_changed', 'user.deleted' ], array_values( array_diff( array_column( $events, 'event' ), [ 'user.removed_from_site' ] ) ) );
+		$this->assertStringNotContainsString( 'new@example.org', wp_json_encode( $events ) );
+	}
+
+	public function test_only_successful_updates_are_sent(): void {
+		apply_filters( 'upgrader_install_package_result', [ 'destination_name' => 'a' ], [ 'plugin' => 'a/a.php' ] );
+		apply_filters( 'upgrader_install_package_result', new WP_Error( 'failed' ), [ 'theme' => 'b' ] );
+
+		$this->assertSame( [ 'plugin.updated' ], array_column( $this->sent_events(), 'event' ) );
+	}
+
+	public function test_a_failed_mail_is_sent_without_the_message_or_recipient(): void {
+		do_action( 'wp_mail_failed', new WP_Error( 'wp_mail_failed', 'Rejected: <bob@example.org> unknown', [ 'message' => 'Private text' ] ) );
+
+		$events = $this->sent_events();
+
+		$this->assertSame( 'Rejected: [email] unknown', $events[0]['context']['reason'] );
+		$this->assertStringNotContainsString( 'Private text', wp_json_encode( $events ) );
 	}
 
 	public function test_only_the_watched_settings_are_sent(): void {

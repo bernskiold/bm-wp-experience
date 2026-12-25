@@ -535,7 +535,20 @@ class TwoFactorAuthentication implements Hookable {
 	}
 
 	public static function set_user_two_factor_enabled( bool $enabled = true, ?int $user_id = null ): bool {
-		return update_user_meta( self::maybe_get_current_user_id( $user_id ), self::TWO_FACTOR_STATUS_META_KEY, $enabled );
+		$user_id = self::maybe_get_current_user_id( $user_id );
+		$changed = (bool) update_user_meta( $user_id, self::TWO_FACTOR_STATUS_META_KEY, $enabled );
+
+		if ( $changed ) {
+			/**
+			 * Fires when two-factor authentication is turned on or off for a user.
+			 *
+			 * @param int  $user_id User ID.
+			 * @param bool $enabled Whether two-factor is now on.
+			 */
+			do_action( 'bm_wpexp_two_factor_status_changed', $user_id, $enabled );
+		}
+
+		return $changed;
 	}
 
 	protected static function maybe_get_current_user_id( ?int $user_id = null ): int {
