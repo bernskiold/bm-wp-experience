@@ -170,6 +170,29 @@ class TelemetryTest extends TestCase {
 		$this->assertSame( [ 'auth.login_failed' ], array_column( $this->sent_events(), 'event' ) );
 	}
 
+	public function test_wrong_application_passwords_are_sent_once_for_two_factor_accounts(): void {
+		add_filter( 'wp_is_application_passwords_available', '__return_true' );
+		add_filter( 'application_password_is_api_request', '__return_true' );
+		WP_Application_Passwords::create_new_application_password( $this->user_id, [ 'name' => 'Deploy' ] );
+		$this->sent_events();
+
+		// The account password is still valid here, so this is not a failure.
+		$_SERVER['PHP_AUTH_USER'] = 'jane';
+		$_SERVER['PHP_AUTH_PW']   = self::PASSWORD;
+		$this->assertSame( $this->user_id, apply_filters( 'determine_current_user', false ) );
+		$this->assertSame( [], $this->sent_events() );
+
+		TwoFactorAuthentication::set_user_two_factor_enabled( true, $this->user_id );
+		$this->sent_events();
+
+		$this->assertEmpty( apply_filters( 'determine_current_user', false ) );
+		$this->assertEmpty( apply_filters( 'determine_current_user', false ) );
+
+		$events = $this->sent_events();
+		$this->assertSame( [ 'auth.login_failed' ], array_column( $events, 'event' ) );
+		$this->assertSame( 'jane', $events[0]['context']['target_user']['login'] );
+	}
+
 	public function test_an_application_password_is_sent_without_the_password(): void {
 		[ $password, $item ] = WP_Application_Passwords::create_new_application_password( $this->user_id, [ 'name' => 'Deploy' ] );
 
@@ -224,6 +247,37 @@ class TelemetryTest extends TestCase {
 		$this->assertStringNotContainsString( 'new@example.org', wp_json_encode( $events ) );
 	}
 
+	public function test_changed_role_permissions_are_sent_as_one_net_change(): void {
+		get_role( 'subscriber' )->add_cap( 'manage_options' );
+		get_role( 'subscriber' )->add_cap( 'temporary' );
+		get_role( 'subscriber' )->remove_cap( 'temporary' );
+		get_role( 'editor' )->remove_cap( 'edit_posts' );
+
+		$events = array_column( $this->sent_events(), null, 'message' );
+
+		$this->assertCount( 2, $events );
+		$subscriber = $events['Permissions of role subscriber changed'];
+		$editor     = $events['Permissions of role editor changed'];
+		$this->assertSame( [ [ 'manage_options' ], [], 'warning' ], [ $subscriber['context']['added'], $subscriber['context']['removed'], $subscriber['level'] ] );
+		$this->assertSame( [ [], [ 'edit_posts' ], 'info' ], [ $editor['context']['added'], $editor['context']['removed'], $editor['level'] ] );
+	}
+
+	public function test_plugins_activated_without_the_hook_are_sent(): void {
+		update_option( 'active_plugins', [ 'good/good.php' ] );
+		do_action( 'activated_plugin', 'good/good.php', false );
+		do_action( 'deactivated_plugin', 'evil/evil.php', false );
+		update_option( 'active_plugins', [ 'good/good.php', 'evil/evil.php' ] );
+
+		$events = $this->sent_events();
+
+		$this->assertSame( [ 'plugin.activated', 'plugin.deactivated', 'plugin.activated' ], array_column( $events, 'event' ) );
+		$this->assertSame( 'evil/evil.php', $events[2]['context']['plugin'] );
+		$this->assertTrue( $events[2]['context']['direct'] );
+
+		update_option( 'active_plugins', [] );
+		$this->assertSame( [], $this->sent_events() );
+	}
+
 	public function test_only_successful_updates_are_sent(): void {
 		apply_filters( 'upgrader_install_package_result', [ 'destination_name' => 'a' ], [ 'plugin' => 'a/a.php' ] );
 		apply_filters( 'upgrader_install_package_result', new WP_Error( 'failed' ), [ 'theme' => 'b' ] );
@@ -245,6 +299,7 @@ class TelemetryTest extends TestCase {
 		update_option( 'default_role', 'administrator' );
 		update_option( 'admin_email', 'eve@example.org' );
 		update_option( 'siteurl', 'https://evil.example.org' );
+		update_option( 'home', 'https://evil.example.org' );
 		update_option( 'blogname', 'Something else' );
 
 		$changes = array_column( array_column( $this->sent_events(), 'context' ), 'new', 'setting' );
@@ -254,6 +309,7 @@ class TelemetryTest extends TestCase {
 			'default_role'       => 'administrator',
 			'admin_email'        => 'eve@example.org',
 			'siteurl'            => 'https://evil.example.org',
+			'home'               => 'https://evil.example.org',
 		], $changes );
 	}
 

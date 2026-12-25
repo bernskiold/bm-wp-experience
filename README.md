@@ -327,16 +327,20 @@ Only production sites send events. Set `BM_WP_TELEMETRY_OUTSIDE_PRODUCTION` to `
 | Sign-ins | `auth.login`, `auth.login_failed`, `auth.two_factor_failed`, `auth.password_reset_requested` |
 | Credentials | `auth.password_changed`, `auth.two_factor_enabled`, `auth.two_factor_disabled`, `auth.application_password_created`, `auth.application_password_deleted` |
 | Users | `user.created`, `user.deleted`, `user.removed_from_site`, `user.email_changed`, `user.role_changed`, `user.super_admin_granted`, `user.super_admin_revoked` |
+| Roles | `role.permissions_changed` |
 | Plugins | `plugin.installed`, `plugin.updated`, `plugin.activated`, `plugin.deactivated`, `plugin.deleted` |
 | Themes | `theme.installed`, `theme.updated`, `theme.activated`, `theme.deleted` |
 | WordPress | `core.updated` |
 | Exports and mail | `content.exported`, `mail.failed` |
 | File editor | `file_editor.opened`, `file_editor.blocked` |
-| Settings | `setting.changed` for `siteurl`, `admin_email`, `users_can_register` and `default_role` |
+| Settings | `setting.changed` for `siteurl`, `home`, `admin_email`, `users_can_register` and `default_role` |
 | Heartbeat | `telemetry.heartbeat` |
 
 Each event includes the site, the environment, the IP address and the signed-in user. These are personal data, so set a suitable retention time in Better Stack. Passwords are
 never sent, and neither are usernames that do not exist on the site.
+
+A `plugin.activated` event with `direct` set to `true` means that code changed the list of active plugins without WordPress's activation hook. A few plugins and tools do this
+for good reasons, but malware does it too.
 
 Behind a proxy, use the `bm_wpexp_two_factor_client_ip` filter to return the visitor's IP address. Two-factor authentication uses the same filter.
 

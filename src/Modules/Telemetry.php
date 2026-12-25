@@ -29,12 +29,24 @@ class Telemetry extends Module {
 
 	protected const HEARTBEAT_SCHEDULE = 'bm_wpexp_five_minutes';
 	protected const MAX_QUEUED_EVENTS  = 500;
-	protected const WATCHED_OPTIONS    = [ 'siteurl', 'admin_email', 'users_can_register', 'default_role' ];
+	protected const WATCHED_OPTIONS    = [ 'siteurl', 'home', 'admin_email', 'users_can_register', 'default_role' ];
+
+	/**
+	 * Permissions that let a role take over the site.
+	 */
+	protected const ELEVATED_PERMISSIONS = [ 'manage_options', 'create_users', 'edit_users', 'promote_users', 'install_plugins', 'activate_plugins', 'edit_plugins', 'edit_themes', 'unfiltered_upload' ];
 
 	/**
 	 * Events recorded during this request.
 	 */
 	protected static array $events = [];
+
+	/**
+	 * Role and active plugin lists that this request changed, with their first
+	 * and latest value. Plugins such as WooCommerce write the roles once per
+	 * permission, so only the net change is logged.
+	 */
+	protected static array $changed_lists = [];
 
 	public static function hooks(): void {
 		if ( ! self::is_enabled() ) {
@@ -46,6 +58,7 @@ class Telemetry extends Module {
 		add_action( 'wp_login', [ self::class, 'log_login' ], 10, 2 );
 		add_action( 'bm_wpexp_two_factor_login', [ self::class, 'log_two_factor_login' ] );
 		add_action( 'wp_login_failed', [ self::class, 'log_failed_login' ], 10, 2 );
+		add_action( 'application_password_failed_authentication', [ self::class, 'log_failed_application_password' ] );
 		add_action( 'bm_wpexp_two_factor_login_failed', [ self::class, 'log_failed_two_factor' ], 10, 2 );
 		add_action( 'wp_create_application_password', [ self::class, 'log_application_password' ], 10, 2 );
 		add_action( 'wp_delete_application_password', [ self::class, 'log_deleted_application_password' ], 10, 2 );
@@ -79,6 +92,8 @@ class Telemetry extends Module {
 			add_action( "update_option_{$option}", [ self::class, 'log_changed_option' ], 10, 3 );
 		}
 
+		add_action( 'updated_option', [ self::class, 'track_changed_list' ], 10, 3 );
+		add_action( 'update_site_option_active_sitewide_plugins', [ self::class, 'track_network_plugins' ], 10, 3 );
 		add_action( 'export_wp', [ self::class, 'log_export' ] );
 		add_action( 'wp_mail_failed', [ self::class, 'log_failed_mail' ] );
 
@@ -151,6 +166,19 @@ class Telemetry extends Module {
 		}
 
 		self::record( 'auth.login_failed', $user ? "Failed login for {$user->user_login}" : 'Failed login for an unknown username', $context, 'warning' );
+	}
+
+	/**
+	 * Only for two-factor accounts, which never reach wp_login_failed. For
+	 * others, the REST API tries the account password next, which may succeed.
+	 */
+	public static function log_failed_application_password( WP_Error $error ): void {
+		$username = (string) ( $_SERVER['PHP_AUTH_USER'] ?? '' );
+		$user     = get_user_by( 'login', $username ) ?: get_user_by( 'email', $username );
+
+		if ( $user && TwoFactorAuthentication::has_user_two_factor( $user->ID ) ) {
+			self::log_failed_login( $username, $error );
+		}
 	}
 
 	/**
@@ -414,6 +442,92 @@ class Telemetry extends Module {
 	}
 
 	// ---------------------------------------------------------------------
+	// Role permissions and active plugins.
+	// ---------------------------------------------------------------------
+
+	/**
+	 * @param mixed $old
+	 * @param mixed $new
+	 */
+	public static function track_changed_list( string $option, $old, $new ): void {
+		global $wpdb;
+
+		if ( 'active_plugins' === $option ) {
+			self::track( 'plugins', (array) $old, (array) $new );
+		} elseif ( preg_match( '/^' . preg_quote( $wpdb->base_prefix, '/' ) . '(\d+_)?user_roles$/', $option ) ) {
+			self::track( 'roles', (array) $old, (array) $new );
+		}
+	}
+
+	/**
+	 * @param mixed $new
+	 * @param mixed $old
+	 */
+	public static function track_network_plugins( string $option, $new, $old ): void {
+		self::track( 'network_plugins', array_keys( (array) $old ), array_keys( (array) $new ) );
+	}
+
+	protected static function track( string $type, array $old, array $new ): void {
+		$key = $type . get_current_blog_id();
+
+		self::$changed_lists[ $key ] ??= [
+			'type'    => $type,
+			'site_id' => get_current_blog_id(),
+			'old'     => $old,
+		];
+
+		self::$changed_lists[ $key ]['new'] = $new;
+	}
+
+	protected static function log_changed_lists(): void {
+		$lists               = self::$changed_lists;
+		self::$changed_lists = [];
+
+		foreach ( $lists as $list ) {
+			if ( 'roles' === $list['type'] ) {
+				self::log_role_permissions( $list['old'], $list['new'], $list['site_id'] );
+			} else {
+				self::log_direct_activations( $list['old'], $list['new'], $list['site_id'], 'network_plugins' === $list['type'] );
+			}
+		}
+	}
+
+	protected static function log_role_permissions( array $old, array $new, int $site_id ): void {
+		foreach ( array_keys( $old + $new ) as $role ) {
+			$before  = array_keys( array_filter( $old[ $role ]['capabilities'] ?? [] ) );
+			$after   = array_keys( array_filter( $new[ $role ]['capabilities'] ?? [] ) );
+			$added   = array_values( array_diff( $after, $before ) );
+			$removed = array_values( array_diff( $before, $after ) );
+
+			if ( $added || $removed ) {
+				self::record( 'role.permissions_changed', "Permissions of role {$role} changed", [
+					'role'    => $role,
+					'added'   => $added,
+					'removed' => $removed,
+					'site_id' => $site_id,
+				], array_intersect( $added, self::ELEVATED_PERMISSIONS ) ? 'warning' : 'info' );
+			}
+		}
+	}
+
+	/**
+	 * Log plugins that became active without the activation hook.
+	 */
+	protected static function log_direct_activations( array $old, array $new, int $site_id, bool $network_wide ): void {
+		$activations = array_filter( self::$events, static fn( array $event ) => 'plugin.activated' === $event['event'] );
+		$logged      = array_column( array_column( $activations, 'context' ), 'plugin' );
+
+		foreach ( array_diff( $new, $old, $logged ) as $plugin ) {
+			self::record( 'plugin.activated', "Plugin {$plugin} activated without the activation hook", [
+				'plugin'       => $plugin,
+				'network_wide' => $network_wide,
+				'direct'       => true,
+				'site_id'      => $site_id,
+			], 'warning' );
+		}
+	}
+
+	// ---------------------------------------------------------------------
 	// Exports and mail.
 	// ---------------------------------------------------------------------
 
@@ -479,6 +593,8 @@ class Telemetry extends Module {
 	 * where the server supports it.
 	 */
 	public static function flush(): void {
+		self::log_changed_lists();
+
 		if ( ! self::$events ) {
 			return;
 		}
