@@ -309,7 +309,7 @@ class TwoFactorAuthentication implements Hookable {
 		return (int) apply_filters( 'bm_wpexp_two_factor_lockout_duration', 15 * MINUTE_IN_SECONDS );
 	}
 
-	protected static function get_client_ip(): string {
+	public static function get_client_ip(): string {
 		return (string) apply_filters( 'bm_wpexp_two_factor_client_ip', sanitize_text_field( wp_unslash( (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) ) ) );
 	}
 
@@ -656,6 +656,13 @@ class TwoFactorAuthentication implements Hookable {
 
 		wp_set_auth_cookie( $user_id, ! empty( $session['remember'] ) );
 
+		/**
+		 * Fires when a user has signed in with a two-factor or backup code.
+		 *
+		 * @param int $user_id User ID.
+		 */
+		do_action( 'bm_wpexp_two_factor_login', $user_id );
+
 		$redirect_to = ! empty( $session['redirect_to'] ) ? $session['redirect_to'] : admin_url();
 
 		wp_safe_redirect( wp_validate_redirect( $redirect_to, admin_url() ) );
@@ -711,6 +718,14 @@ class TwoFactorAuthentication implements Hookable {
 	 * attempts are paused.
 	 */
 	protected static function render_failed_attempt( string $template, string $result, string $token, int $user_id, string $error ): void {
+		/**
+		 * Fires when a two-factor or backup code is rejected during sign-in.
+		 *
+		 * @param int    $user_id User ID.
+		 * @param string $result  'invalid', or 'locked' when attempts are paused.
+		 */
+		do_action( 'bm_wpexp_two_factor_login_failed', $user_id, $result );
+
 		if ( 'locked' === $result ) {
 			self::end_session( $token );
 			wp_safe_redirect( add_query_arg( 'bmwp_2fa', 'locked', wp_login_url() ) );
