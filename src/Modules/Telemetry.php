@@ -116,9 +116,8 @@ class Telemetry extends Module {
 	}
 
 	/**
-	 * By default only production sends events. A staging copy with the same
-	 * configuration would otherwise keep the heartbeat alive for a broken
-	 * production site.
+	 * By default only production sends events, so that a staging copy with the
+	 * same configuration does not add to the production logs.
 	 */
 	public static function is_enabled(): bool {
 		if ( ! self::get_source_token() || ! self::get_ingesting_host() ) {
