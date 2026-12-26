@@ -3,9 +3,9 @@
  * Telemetry
  *
  * Sends security-relevant events to Better Stack at the end of the request
- * they happen in. A recurring heartbeat event goes the same way, and Oh Dear is
- * only pinged once Better Stack has accepted it. Oh Dear therefore alerts when
- * cron, the delivery or this plugin stops working.
+ * they happen in. A recurring heartbeat event goes the same way, and its result
+ * is saved. Oh Dear reads that result from the application health endpoint, and
+ * alerts when cron, the delivery or this plugin stops working.
  */
 
 namespace Bernskiold\WP\Experience\Modules;
@@ -26,6 +26,16 @@ class Telemetry extends Module {
 	 * Events that Better Stack has not accepted yet. The heartbeat retries them.
 	 */
 	public const QUEUE_OPTION = 'bm_wpexp_telemetry_queue';
+
+	/**
+	 * Result of the last heartbeat.
+	 */
+	public const HEARTBEAT_OPTION = 'bm_wpexp_telemetry_last_heartbeat';
+
+	/**
+	 * Three missed heartbeats.
+	 */
+	protected const MAX_HEARTBEAT_AGE = 15 * MINUTE_IN_SECONDS;
 
 	protected const HEARTBEAT_SCHEDULE = 'bm_wpexp_five_minutes';
 	protected const MAX_QUEUED_EVENTS  = 500;
@@ -124,10 +134,6 @@ class Telemetry extends Module {
 
 	protected static function get_ingesting_host(): ?string {
 		return defined( 'BM_WP_BETTER_STACK_INGESTING_HOST' ) ? BM_WP_BETTER_STACK_INGESTING_HOST : null;
-	}
-
-	protected static function get_heartbeat_url(): ?string {
-		return defined( 'BM_WP_TELEMETRY_HEARTBEAT_URL' ) ? BM_WP_TELEMETRY_HEARTBEAT_URL : null;
 	}
 
 	// ---------------------------------------------------------------------
@@ -612,14 +618,17 @@ class Telemetry extends Module {
 
 		// Queued events mean that the last delivery failed. Leave it to the
 		// heartbeat to try again, so an outage does not slow down every login.
-		if ( ! $queue && self::deliver( $events ) ) {
+		if ( ! $queue && null === self::deliver( $events ) ) {
 			return;
 		}
 
 		update_site_option( self::QUEUE_OPTION, array_slice( array_merge( $queue, $events ), 0, self::MAX_QUEUED_EVENTS ) );
 	}
 
-	protected static function deliver( array $events ): bool {
+	/**
+	 * @return string|null Why Better Stack did not accept the events, or null if it did.
+	 */
+	protected static function deliver( array $events ): ?string {
 		$response = wp_remote_post( 'https://' . self::get_ingesting_host(), [
 			'timeout' => 5,
 			'headers' => [
@@ -630,12 +639,14 @@ class Telemetry extends Module {
 		] );
 
 		if ( 202 === wp_remote_retrieve_response_code( $response ) ) {
-			return true;
+			return null;
 		}
 
-		error_log( 'BM WP Experience: Better Stack did not accept telemetry: ' . ( is_wp_error( $response ) ? $response->get_error_message() : 'HTTP ' . wp_remote_retrieve_response_code( $response ) ) );
+		$error = is_wp_error( $response ) ? $response->get_error_message() : 'HTTP ' . wp_remote_retrieve_response_code( $response );
 
-		return false;
+		error_log( 'BM WP Experience: Better Stack did not accept telemetry: ' . $error );
+
+		return $error;
 	}
 
 	// ---------------------------------------------------------------------
@@ -666,22 +677,46 @@ class Telemetry extends Module {
 	}
 
 	/**
-	 * Send the queued events and a heartbeat event. Without a ping, Oh Dear
-	 * alerts that events have stopped arriving.
+	 * Send the queued events and a heartbeat event, and save the result.
 	 */
 	public static function send_heartbeat(): void {
 		$queue = (array) get_site_option( self::QUEUE_OPTION, [] );
+		$error = self::deliver( [ ...$queue, self::build_event( 'telemetry.heartbeat', 'Telemetry heartbeat' ) ] );
+		$last  = (array) get_site_option( self::HEARTBEAT_OPTION, [] );
 
-		if ( ! self::deliver( [ ...$queue, self::build_event( 'telemetry.heartbeat', 'Telemetry heartbeat' ) ] ) ) {
-			return;
-		}
+		update_site_option( self::HEARTBEAT_OPTION, [
+			'ran_at'      => time(),
+			'accepted_at' => null === $error ? time() : ( $last['accepted_at'] ?? 0 ),
+			'error'       => $error,
+		] );
 
-		if ( $queue ) {
+		if ( null === $error && $queue ) {
 			delete_site_option( self::QUEUE_OPTION );
 		}
+	}
 
-		if ( self::get_heartbeat_url() ) {
-			wp_remote_post( self::get_heartbeat_url(), [ 'timeout' => 5 ] );
-		}
+	/**
+	 * Telemetry as an Oh Dear check result.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function get_health(): array {
+		$last   = (array) get_site_option( self::HEARTBEAT_OPTION, [] );
+		$oldest = time() - self::MAX_HEARTBEAT_AGE;
+
+		[ $status, $summary, $message ] = match ( true ) {
+			! self::is_enabled()                    => [ 'skipped', 'Off', 'Telemetry is not configured for this site.' ],
+			( $last['ran_at'] ?? 0 ) < $oldest      => [ 'failed', 'Not running', 'The telemetry heartbeat has not run in the last 15 minutes. Check that WordPress cron works.' ],
+			( $last['accepted_at'] ?? 0 ) < $oldest => [ 'failed', 'Not delivered', "Better Stack has not accepted events in the last 15 minutes: {$last['error']}" ],
+			default                                 => [ 'ok', 'Delivered', 'Better Stack accepts events from this site.' ],
+		};
+
+		return [
+			'name'                => 'Telemetry',
+			'label'               => 'Telemetry',
+			'status'              => $status,
+			'shortSummary'        => $summary,
+			'notificationMessage' => $message,
+		];
 	}
 }

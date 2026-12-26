@@ -86,8 +86,8 @@ For almost every feature there is a filter, constant or action allowing you to c
 
 ### Monitoring
 
-- Added a REST API endpoint for Oh Dear that we use for monitoring client sites.
-- Send security events to Better Stack, with a heartbeat for Oh Dear. See [Setting up Telemetry](#setting-up-telemetry).
+- Send security events to Better Stack. See [Setting up Telemetry](#setting-up-telemetry).
+- Let Oh Dear alert you when those events stop arriving. See [Setting up Monitoring](#setting-up-monitoring).
 
 ### Plugins
 
@@ -297,17 +297,24 @@ managed anyway (just not daily). Define `BM_WP_HAS_MAINTENANCE_PLAN` to `true` i
 
 ## Setting up Monitoring
 
-To set up monitoring via [OhDear.app](https://ohdear.app) you need to add the REST API endpoint to the website in OhDear's application monitoring settings. The URL
-is `https://yourdomain.com/wp-json/bm-wp-experience/v1/application-health`.
-
-To run this endpoint, a secret must be configured and defined in your config:
+[Oh Dear](https://ohdear.app) can alert you when security events stop reaching Better Stack. Set up [Telemetry](#setting-up-telemetry) first, then add a long, random secret to your config:
 
 ```php
 define( 'BM_WP_OH_DEAR_SECRET', 'my-secret-here' );
 ```
 
-The same secret needs to be defined in OhDear's settings. It will then be sent via all requests to the API. The secrets in OhDear and the application must match for proper
-authentication.
+In Oh Dear, open the application health settings of the monitor. Enter the same secret, and this URL:
+`https://yourdomain.com/wp-json/bm-wp-experience/v1/application-health`. Keep the check frequency at 5 minutes or less.
+
+The endpoint works even when the REST API is restricted, but it only answers requests that send the secret. It reports one check, `Telemetry`:
+
+| Status | Meaning |
+| --- | --- |
+| `ok` | Better Stack accepted a heartbeat in the last 15 minutes. |
+| `failed` | The heartbeat has not run, or Better Stack did not accept it, for 15 minutes. The message gives the reason. |
+| `skipped` | Telemetry is not configured, or the site is not in production. |
+
+If somebody deactivates this plugin, the endpoint stops answering and Oh Dear reports that too. A new site shows `failed` until its first heartbeat.
 
 ## Setting up Telemetry
 
@@ -317,10 +324,9 @@ to your config:
 ```php
 define( 'BM_WP_BETTER_STACK_SOURCE_TOKEN', 'my-source-token' );
 define( 'BM_WP_BETTER_STACK_INGESTING_HOST', 's1234.eu-nbg-2.betterstackdata.com' );
-define( 'BM_WP_TELEMETRY_HEARTBEAT_URL', 'https://ping.ohdear.app/my-ping-id' );
 ```
 
-Only production sites send events. Set `BM_WP_TELEMETRY_OUTSIDE_PRODUCTION` to `true` to send them from other environments too. Use a separate heartbeat URL for those.
+Only production sites send events. Set `BM_WP_TELEMETRY_OUTSIDE_PRODUCTION` to `true` to send them from other environments too.
 
 | Area | Events |
 | --- | --- |
@@ -350,9 +356,9 @@ this plugin disables by default. Opening the editor, or being denied access to i
 
 ### Heartbeat
 
-Every five minutes the site sends a heartbeat event to Better Stack. It pings Oh Dear only after Better Stack has accepted the event. In Oh Dear, add a scheduled task with a
-frequency of 5 minutes and a grace time of 10 minutes, and use its ping URL as `BM_WP_TELEMETRY_HEARTBEAT_URL`.
+Every five minutes the site sends a heartbeat event to Better Stack. Oh Dear reads the result from the endpoint in [Setting up Monitoring](#setting-up-monitoring).
 
-WordPress runs its cron only when somebody visits the site. Run `wp-cron.php` from a system cron at least every five minutes, or a quiet site will trigger false alerts.
+Oh Dear's own requests also start WordPress cron, so a quiet site needs nothing extra. If the site sets `DISABLE_WP_CRON`, run `wp-cron.php` from a system cron at least every five
+minutes.
 
 If Better Stack cannot be reached, the site keeps up to 500 events and sends them with the next successful heartbeat.

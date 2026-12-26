@@ -4,9 +4,11 @@ namespace Bernskiold\WP\Experience\Tests;
 
 use Bernskiold\WP\Experience\Modules\Security\TwoFactorAuthentication;
 use Bernskiold\WP\Experience\Modules\Telemetry;
+use Bernskiold\WP\Experience\Rest\OhDear_Application_Health;
 use PragmaRX\Google2FA\Google2FA;
 use WP_Application_Passwords;
 use WP_Error;
+use WP_REST_Request;
 
 class TelemetryTest extends TestCase {
 
@@ -32,7 +34,7 @@ class TelemetryTest extends TestCase {
 		foreach ( [
 			'BM_WP_BETTER_STACK_SOURCE_TOKEN'   => 'test-token',
 			'BM_WP_BETTER_STACK_INGESTING_HOST' => 'logs.example.org',
-			'BM_WP_TELEMETRY_HEARTBEAT_URL'     => 'https://ping.example.org/abc',
+			'BM_WP_OH_DEAR_SECRET'              => 'oh-dear-secret',
 		] as $name => $value ) {
 			if ( ! defined( $name ) ) {
 				define( $name, $value );
@@ -61,11 +63,18 @@ class TelemetryTest extends TestCase {
 		$_SERVER['REMOTE_ADDR'] = '192.0.2.10';
 
 		Telemetry::hooks();
+		OhDear_Application_Health::hooks();
+
+		$GLOBALS['wp_rest_server'] = null;
 	}
 
 	public function tear_down(): void {
 		$_POST    = [];
 		$_REQUEST = [];
+
+		$GLOBALS['wp_rest_server']                      = null;
+		$GLOBALS['wp_rest_application_password_status'] = null;
+		unset( $GLOBALS['wp']->query_vars['rest_route'] );
 		ini_restore( 'error_log' );
 		unset( $_SERVER['REQUEST_METHOD'], $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] );
 
@@ -321,9 +330,7 @@ class TelemetryTest extends TestCase {
 		update_option( 'default_role', 'editor' );
 		Telemetry::flush();
 
-		// A failed delivery must not ping Oh Dear.
 		Telemetry::send_heartbeat();
-		$this->assertNotContains( 'https://ping.example.org/abc', $this->urls() );
 
 		// Better Stack is not contacted again by the next request.
 		$this->requests = [];
@@ -333,7 +340,7 @@ class TelemetryTest extends TestCase {
 
 		$this->status = 202;
 		Telemetry::send_heartbeat();
-		$this->assertSame( [ 'https://logs.example.org', 'https://ping.example.org/abc' ], $this->urls() );
+		$this->assertSame( [ 'https://logs.example.org' ], $this->urls() );
 
 		$events = $this->sent_events();
 		$this->assertSame( [ 'setting.changed', 'setting.changed', 'telemetry.heartbeat' ], array_column( $events, 'event' ) );
@@ -341,6 +348,71 @@ class TelemetryTest extends TestCase {
 
 		Telemetry::send_heartbeat();
 		$this->assertSame( [ 'telemetry.heartbeat' ], array_column( $this->sent_events(), 'event' ) );
+	}
+
+	private function health_request( string $secret ): \WP_REST_Response {
+		$request = new WP_REST_Request( 'GET', '/bm-wp-experience/v1/application-health' );
+		$request->set_header( 'oh-dear-health-check-secret', $secret );
+
+		return rest_get_server()->dispatch( $request );
+	}
+
+	/**
+	 * Move the last heartbeat back in time.
+	 */
+	private function age_heartbeat( string $key, int $minutes ): void {
+		$last = get_site_option( Telemetry::HEARTBEAT_OPTION );
+
+		update_site_option( Telemetry::HEARTBEAT_OPTION, array_merge( $last, [ $key => time() - $minutes * MINUTE_IN_SECONDS ] ) );
+	}
+
+	public function test_oh_dear_is_told_when_events_stop_arriving(): void {
+		$check = fn() => $this->health_request( 'oh-dear-secret' )->get_data()['checkResults'][0];
+
+		$this->assertSame( 'failed', $check()['status'], 'No heartbeat yet.' );
+
+		Telemetry::send_heartbeat();
+		$this->assertSame( 'ok', $check()['status'] );
+		$this->assertEqualsWithDelta( time(), $this->health_request( 'oh-dear-secret' )->get_data()['finishedAt'], 5 );
+
+		// A short outage is not reported, a longer one is, with its reason.
+		ini_set( 'error_log', '/dev/null' );
+		$this->status = 401;
+		$this->age_heartbeat( 'accepted_at', 14 );
+		Telemetry::send_heartbeat();
+		$this->assertSame( 'ok', $check()['status'] );
+
+		$this->age_heartbeat( 'accepted_at', 16 );
+		Telemetry::send_heartbeat();
+		$this->assertSame( 'failed', $check()['status'] );
+		$this->assertStringContainsString( 'HTTP 401', $check()['notificationMessage'] );
+
+		$this->status = 202;
+		Telemetry::send_heartbeat();
+		$this->assertSame( 'ok', $check()['status'] );
+
+		// Cron stopped.
+		$this->age_heartbeat( 'ran_at', 16 );
+		$this->assertSame( 'failed', $check()['status'] );
+		$this->assertStringContainsString( 'cron', $check()['notificationMessage'] );
+	}
+
+	public function test_the_health_endpoint_needs_the_secret(): void {
+		wp_set_current_user( 0 );
+
+		$this->assertSame( 401, $this->health_request( 'wrong' )->get_status() );
+		$this->assertSame( 401, $this->health_request( '' )->get_status() );
+		$this->assertSame( 200, $this->health_request( 'oh-dear-secret' )->get_status() );
+	}
+
+	public function test_only_the_health_endpoint_skips_the_rest_restriction(): void {
+		wp_set_current_user( 0 );
+
+		$GLOBALS['wp']->query_vars['rest_route'] = '/bm-wp-experience/v1/application-health';
+		$this->assertNotWPError( rest_get_server()->check_authentication() );
+
+		$GLOBALS['wp']->query_vars['rest_route'] = '/wp/v2/posts';
+		$this->assertWPError( rest_get_server()->check_authentication() );
 	}
 
 	public function test_the_heartbeat_is_scheduled_every_five_minutes(): void {
