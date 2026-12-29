@@ -15,6 +15,7 @@ class Plugin extends BasePlugin {
 	protected static array $boot = [
 		Admin\Admin_Bar::class, // Boots publicly because it is loaded in public views too.
 		TwoFactorAuthentication::class,
+		Rest\OhDear_Application_Health::class,
 	];
 
 	protected static array $admin_boot = [
@@ -43,6 +44,7 @@ class Plugin extends BasePlugin {
 		Modules\Rest_Api::class,
 		Modules\Security::class,
 		Modules\Site_Health::class,
+		Modules\Telemetry::class,
 		Modules\Updates::class,
 		Modules\Users::class,
 		Modules\XML_RPC::class,

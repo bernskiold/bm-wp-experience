@@ -14,12 +14,6 @@ parameters:
             message: '#Function is_[a-zA-Z0-9\\_]+ not found.#'
             path: src/Integrations/WooCommerce.php
 
-        # Optional Oh Dear health-check integration. Its SDK is provided at
-        # runtime by the Oh Dear reporting plugin and is not a Composer dependency.
-        -
-            identifier: class.notFound
-            path: src/Rest/OhDear_Application_Health.php
-
         # Plugin configuration constants, defined per-site in wp-config.php.
         - '#Constant BM_WP_[A-Z0-9_]+ not found\.#'
 
