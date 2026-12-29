@@ -25,5 +25,5 @@ parameters:
 
         # __return_* callbacks intentionally ignore the passed filter arguments.
         -
-            identifier: arguments.count
+            identifier: phpstanWP.hookCallback.acceptedArgs
             path: src/Modules/Comments.php
