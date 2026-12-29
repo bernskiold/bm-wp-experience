@@ -397,6 +397,16 @@ class TelemetryTest extends TestCase {
 		$this->assertStringContainsString( 'cron', $check()['notificationMessage'] );
 	}
 
+	public function test_an_agent_in_the_tarpit_is_sent(): void {
+		do_action( 'bm_wpexp_tarpit_caught', [ 'trap' => 'folders', 'ip' => '192.0.2.10', 'method' => 'GET', 'url' => '/backups/', 'user_agent' => 'Agent' ] );
+
+		$events = $this->sent_events();
+
+		$this->assertSame( [ 'tarpit.caught' ], array_column( $events, 'event' ) );
+		$this->assertSame( '192.0.2.10', $events[0]['ip'] );
+		$this->assertSame( 'folders', $events[0]['context']['trap'] );
+	}
+
 	public function test_the_health_endpoint_needs_the_secret(): void {
 		wp_set_current_user( 0 );
 

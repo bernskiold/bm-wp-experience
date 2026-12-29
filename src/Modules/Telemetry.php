@@ -107,6 +107,8 @@ class Telemetry extends Module {
 		add_action( 'export_wp', [ self::class, 'log_export' ] );
 		add_action( 'wp_mail_failed', [ self::class, 'log_failed_mail' ] );
 
+		add_action( 'bm_wpexp_tarpit_caught', [ self::class, 'log_caught_agent' ] );
+
 		add_action( 'shutdown', [ self::class, 'flush' ], PHP_INT_MAX );
 
 		add_filter( 'cron_schedules', [ self::class, 'add_heartbeat_schedule' ] );
@@ -548,6 +550,19 @@ class Telemetry extends Module {
 		self::record( 'mail.failed', 'An email could not be sent', [
 			'reason' => preg_replace( '/\S+@\S+/', '[email]', $error->get_error_message() ),
 		], 'warning' );
+	}
+
+	// ---------------------------------------------------------------------
+	// Tarpit.
+	// ---------------------------------------------------------------------
+
+	/**
+	 * Every event already has the IP address.
+	 */
+	public static function log_caught_agent( array $agent ): void {
+		unset( $agent['ip'] );
+
+		self::record( 'tarpit.caught', 'The tarpit caught a probable AI agent', $agent, 'warning' );
 	}
 
 	// ---------------------------------------------------------------------

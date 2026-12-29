@@ -42,6 +42,7 @@ class PluginTest extends TestCase {
 		$this->assertNotFalse( has_filter( 'rest_authentication_errors', [ Modules\Rest_Api::class, 'restrict' ] ) );
 		$this->assertNotFalse( has_filter( 'sanitize_file_name', [ Modules\Media::class, 'sanitize_file_name_chars' ] ) );
 		$this->assertNotFalse( has_filter( 'wp_robots', [ Modules\Environments::class, 'disable_indexing_outside_production' ] ) );
+		$this->assertNotFalse( has_filter( 'do_parse_request', [ Modules\Tarpit::class, 'answer' ] ) );
 		$this->assertNotFalse( has_filter( 'block_editor_settings_all', [ Modules\Block_Editor::class, 'filter_block_editor_settings' ] ) );
 		$this->assertNotFalse( has_filter( 'pre_wp_mail', [ Modules\Mail::class, 'send_mail_via_postal' ] ) );
 		$this->assertNotFalse( has_action( 'admin_enqueue_scripts', [ Modules\Plugins::class, 'enqueue_deactivation_warning' ] ) );

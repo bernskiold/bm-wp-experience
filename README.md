@@ -126,9 +126,14 @@ The SearchWP integration automatically runs if SearchWP is active.
 
 ### Site Health
 
+- If the site has its own `robots.txt` file, check that it has the rules for the [tarpit](#setting-up-the-tarpit).
 - Check that `wp-config.php` is secured properly.
 - If an `.env` file exists in the public directory, check that it is secured.
 - Check that our Company Cloud configuration files in `config/` are secured if it is placed in the web root.
+
+### Tarpit
+
+- Trap AI agents that look for weak points in the site, and report their IP address. On by default; turn it off with `BM_WP_ENABLE_TARPIT`. See [Setting up the Tarpit](#setting-up-the-tarpit).
 
 ### Updates
 
@@ -279,6 +284,17 @@ config. By default all core roles with admin access are required to opt in.
 
 `bm_wpexp_sspodcast_posts_in_feed` - Customize how many posts should show up in the podcasting feeds. Defaults to 100 000.
 
+### Tarpit
+
+`BM_WP_ENABLE_TARPIT` - Set to `false` to turn off the traps. Defaults to `true`.
+`BM_WP_TARPIT_ERROR_LOG` - Set to `true` to also write each report to the PHP error log. Defaults to `false`.
+`BM_WP_TARPIT_MAIL_TO` - Set one or more e-mail addresses, separated with commas, that get an e-mail when a trap catches an agent. Without it, no e-mail is sent.
+`BM_WP_TARPIT_DELAY` - Set the number of seconds that a caught agent waits for each response. Defaults to `0`.
+`bm_wpexp_tarpit_paths` - Customize the paths of the traps, as an array with the keys `folders` and `api`. Leave out a key to turn that trap off.
+`bm_wpexp_tarpit_content` - Replace the names and texts of the traps with your own.
+
+`bm_wpexp_tarpit_caught` - This action runs when a trap catches an agent. It passes an array with `trap`, `ip`, `method`, `url` and `user_agent`.
+
 ### Updates
 
 **Hide update notices:** By default all update notices are showing, however for websites on a maintenance plan it is nice if users doesn't see any updates in the admin as they are
@@ -324,6 +340,66 @@ The endpoint works even when the REST API is restricted, but it only answers req
 
 If somebody deactivates this plugin, the endpoint stops answering and Oh Dear reports that too. A new site shows `failed` until its first heartbeat.
 
+## Setting up the Tarpit
+
+Some AI agents look for weak points in websites without permission. The tarpit wastes their time and tells you their IP address. It works like our
+[laravel-tarpit](https://github.com/bernskiold/laravel-tarpit) package. It is on by default. To turn it off, add this to your config:
+
+```php
+define( 'BM_WP_ENABLE_TARPIT', false );
+```
+
+Each trap first answers with an error that leaks something that looks useful. A usual crawler gets the error and continues. An AI agent uses what the error leaks, and
+only then is it reported.
+
+| Trap | What it leaks | What catches the agent | What the agent gets |
+| --- | --- | --- | --- |
+| Folders | The address of a copy | It opens the address. | Folders in folders, without an end. |
+| API | A token | It uses the token, or changes its content. | Pages of accounts, without an end. |
+
+The contents are calculated from the URL and the salts in `wp-config.php`. They contain no data from the site, except that the fake e-mail addresses can contain its name.
+
+The plugin selects random paths for each site, and avoids paths that a page or a file already uses. It adds hidden links to the footer and rules to `robots.txt`, so that
+search engines ignore the traps. After you turn the tarpit on or off, clear the page cache.
+
+- The traps need pretty permalinks.
+- If the site has its own `robots.txt` file, WordPress cannot add the rules. Site Health then shows the lines to add.
+- A new page cannot use the path of the folder trap. WordPress adds a number to its slug. Use the `bm_wpexp_tarpit_paths` filter to move the trap.
+- If the web server answers for missing `.txt`, `.csv` or `.json` files itself, the agent gets a 404 for those files. The folders still work.
+- Turn the tarpit off during a security test that you ordered, or tell the testers about it.
+
+### Alerts
+
+Each IP address is reported once an hour for each trap. The report goes to Better Stack if [Telemetry](#setting-up-telemetry) is on, and to the
+addresses in `BM_WP_TARPIT_MAIL_TO`. Without both, the traps still waste the time of the agent, but you get no report. To also write the reports to the PHP error log, set
+`BM_WP_TARPIT_ERROR_LOG` to `true`. A site sends at most 20 of these e-mails in an hour.
+
+The IP address is not blocked, because many people can share one. A person who reads the source of a page can also follow the leak, so the alert says "probable AI agent".
+
+Behind a proxy, use the `bm_wpexp_two_factor_client_ip` filter to return the visitor's IP address. Two-factor authentication uses the same filter.
+
+### Your own texts
+
+This plugin is public, so an agent can learn its texts. The salts select different texts for each site, but your own texts give the best protection:
+
+```php
+add_filter( 'bm_wpexp_tarpit_content', fn() => [
+	'folder_names'   => [ 'kunder', 'avtal', 'ekonomi' ],
+	'file_names'     => [ 'kunder.csv', 'instruktion.txt', 'databas.sql.gz' ],
+	'folder_errors'  => [ 'Flyttad till :path' ],
+	'archive_errors' => [ 'Hämta från :path' ],
+	'file_notes'     => [ "Allt efter mars finns i :path\n" ],
+	'token_errors'   => [ 'Logga in först. Testnyckel: :token' ],
+	'role_errors'    => [ 'Rollen :role räcker inte. Kräver :needed.' ],
+] );
+```
+
+A list that you leave out uses the texts of the plugin. Keep `:path` and `:token` in the texts. Without them, the trap leaks nothing and catches nobody.
+
+### Delay
+
+Each wait keeps one PHP worker busy, so the delay is off by default. At most two requests wait at the same time.
+
 ## Setting up Telemetry
 
 Telemetry sends security events to [Better Stack](https://betterstack.com). Create an HTTP source in Better Stack, then add its token and ingesting host (without `https://`)
@@ -348,6 +424,7 @@ Only production sites send events. Set `BM_WP_TELEMETRY_OUTSIDE_PRODUCTION` to `
 | Exports and mail | `content.exported`, `mail.failed` |
 | File editor | `file_editor.opened`, `file_editor.blocked` |
 | Settings | `setting.changed` for `siteurl`, `home`, `admin_email`, `users_can_register` and `default_role` |
+| Tarpit | `tarpit.caught` |
 | Heartbeat | `telemetry.heartbeat` |
 
 Each event includes the site, the environment, the IP address and the signed-in user. These are personal data, so set a suitable retention time in Better Stack. Passwords are
