@@ -108,6 +108,8 @@ class Telemetry extends Module {
 		add_action( 'wp_mail_failed', [ self::class, 'log_failed_mail' ] );
 
 		add_action( 'bm_wpexp_tarpit_caught', [ self::class, 'log_caught_agent' ] );
+		add_action( 'bm_wpexp_files_changed', [ self::class, 'log_changed_files' ] );
+		add_action( 'bm_wpexp_files_checked', [ self::class, 'log_checked_files' ] );
 
 		add_action( 'shutdown', [ self::class, 'flush' ], PHP_INT_MAX );
 
@@ -563,6 +565,18 @@ class Telemetry extends Module {
 		unset( $agent['ip'] );
 
 		self::record( 'tarpit.caught', 'The tarpit caught a probable AI agent', $agent, 'warning' );
+	}
+
+	// ---------------------------------------------------------------------
+	// File changes.
+	// ---------------------------------------------------------------------
+
+	public static function log_changed_files( array $change ): void {
+		self::record( 'files.changed', sprintf( $change['new'] ? '%d new files in %s that cannot be verified' : '%d unexpected file changes in %s', $change['count'], $change['component'] ), $change, 'warning' );
+	}
+
+	public static function log_checked_files( array $summary ): void {
+		self::record( 'files.checked', "Files checked, {$summary['changed']} unexpected changes", $summary );
 	}
 
 	// ---------------------------------------------------------------------

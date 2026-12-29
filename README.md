@@ -91,6 +91,7 @@ For almost every feature there is a filter, constant or action allowing you to c
 ### Monitoring
 
 - Send security events to Better Stack. See [Setting up Telemetry](#setting-up-telemetry).
+- Look for changed code files once a day, and report them to Better Stack. See [File changes](#file-changes).
 - Let Oh Dear alert you when those events stop arriving. See [Setting up Monitoring](#setting-up-monitoring).
 
 ### Plugins
@@ -425,6 +426,7 @@ Only production sites send events. Set `BM_WP_TELEMETRY_OUTSIDE_PRODUCTION` to `
 | File editor | `file_editor.opened`, `file_editor.blocked` |
 | Settings | `setting.changed` for `siteurl`, `home`, `admin_email`, `users_can_register` and `default_role` |
 | Tarpit | `tarpit.caught` |
+| Files | `files.changed`, `files.checked` |
 | Heartbeat | `telemetry.heartbeat` |
 
 Each event includes the site, the environment, the IP address and the signed-in user. These are personal data, so set a suitable retention time in Better Stack. Passwords are
@@ -435,9 +437,45 @@ for good reasons, but malware does it too.
 
 Behind a proxy, use the `bm_wpexp_two_factor_client_ip` filter to return the visitor's IP address. Two-factor authentication uses the same filter.
 
-WordPress only reports changes made through WordPress, including WP-CLI. Files changed over SFTP or by a deploy, and changes made directly in the database, are not logged. The same goes for files saved in the built-in file editor, which
-this plugin disables by default. Opening the editor, or being denied access to it, is logged. Exports made with
+WordPress only reports changes made through WordPress, including WP-CLI. Changes made directly in the database are not logged. Files changed in another way, such as over SFTP, are
+found by the daily check of [file changes](#file-changes). Opening the editor, or being denied access to it, is logged. Exports made with
 `wp export` are not logged either.
+
+### File changes
+
+Once a day, the site looks for code files that changed outside of an update. This is on when Telemetry is on. It sends a `files.changed` event for each part of the site with unexpected
+changes.
+
+| Part | Compared with |
+| --- | --- |
+| WordPress, and plugins from wordpress.org | The checksums that wordpress.org publishes |
+| Other plugins, themes, must-use plugins, `wp-config.php` and other files in the main folder and `wp-content` | The previous check |
+| PHP files in the uploads folder, and `.htaccess` files there that make the server run PHP | The previous check. The first check reports all of them. Empty PHP files are fine. |
+
+- A new version of a plugin or theme without public checksums is accepted. If its developer was hacked, this check does not notice.
+- A new plugin or theme folder without public checksums is reported once, because it can be a fake plugin.
+- Each change is reported once.
+- Images, styles and translations are not checked, and neither are other folders in `wp-content`, such as `cache`. Deleted files are not reported.
+
+**Deploys:** a deploy that changes a theme without a new version number looks like an attack. Run this at the end of each deploy to accept the new files:
+
+```bash
+wp eval 'do_action( "bm_wpexp_files_deployed" );'
+```
+
+It still reports changes in WordPress and in plugins from wordpress.org. If a plugin rewrites its own PHP files, use the `bm_wpexp_file_changes_ignored_paths` filter to leave them out:
+
+```php
+add_filter( 'bm_wpexp_file_changes_ignored_paths', fn( $paths ) => [ ...$paths, '*/plugins/my-plugin/cache/*' ] );
+```
+
+**Alerts to set up in Better Stack:** malware can turn the check off, or erase what the site remembers. The site cannot change what it has already sent, so add these alerts:
+
+- `files.changed` arrives.
+- A site has sent no `files.checked` for two days.
+- `files.checked` has `first` set to `true` on a site that has been checked before.
+
+`files.checked` also has a digest of each plugin and theme. Two sites with the same version should have the same digest, also for premium plugins.
 
 ### Heartbeat
 
