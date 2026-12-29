@@ -881,3 +881,39 @@ msgstr ""
 #: src/Modules/Health_Checks/Security/Tarpit_Robots_Check.php
 msgid "Tarpit Rules in robots.txt"
 msgstr ""
+
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+msgid "The site knows the IP address of its visitors."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+msgid "The site can pause sign-ins from an IP address after too many failures."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+msgid "The site sees the IP address of a proxy instead of its visitors."
+msgstr ""
+
+#. translators: 1. IP address
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+#, php-format
+msgid "Your IP address seems to be %s. It belongs to a proxy or an internal network. The limits for failed sign-ins cannot tell visitors apart, so they do not work, or one attacker can pause sign-ins for everyone."
+msgstr ""
+
+#. translators: 1. Filter name
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+#, php-format
+msgid "To fix, set the visitor's IP address in the server configuration, or return it from the %s filter."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+msgid "IP Address of Visitors"
+msgstr ""
+
+#. translators: 1. Number of minutes
+#: src/Modules/Login_Limits.php
+#, php-format
+msgid "Too many failed sign-in attempts. Please wait %d minute and try again."
+msgid_plural "Too many failed sign-in attempts. Please wait %d minutes and try again."
+msgstr[0] ""
+msgstr[1] ""

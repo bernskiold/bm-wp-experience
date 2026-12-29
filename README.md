@@ -116,6 +116,7 @@ The SearchWP integration automatically runs if SearchWP is active.
 - Ability to force two-factor authentication for the website.
 - Force non-local environments to use strong passwords.
 - Prevent users from using explicitly defined weak passwords.
+- Pause password sign-ins for 15 minutes after 5 failures for an account, or 20 from one IP address. See [Limits for failed sign-ins](#limits-for-failed-sign-ins).
 - Default to disabling the core file editor from admin.
 - Adds common-sense default HTTP headers to .htaccess on install.
 - Adds rule to .htaccess to disable XMLRPC.
@@ -128,6 +129,7 @@ The SearchWP integration automatically runs if SearchWP is active.
 
 - If the site has its own `robots.txt` file, check that it has the rules for the [tarpit](#setting-up-the-tarpit).
 - Check that `wp-config.php` is secured properly.
+- Check that the site sees the IP address of its visitors, and not of a proxy.
 - If an `.env` file exists in the public directory, check that it is secured.
 - Check that our Company Cloud configuration files in `config/` are secured if it is placed in the web root.
 
@@ -278,7 +280,29 @@ config. By default all core roles with admin access are required to opt in.
 
 `bm_wpexp_weak_passwords` - Customize the array of passwords that are always considered weak.
 `bm_wpexp_roles_requiring_two_factor` - Customize the array of roles which are required to have two-factor authentication enabled.
+`bm_wpexp_login_max_attempts` - Customize how many failed sign-ins are allowed before a pause. The second argument is `account` or `ip`. Return `0` to turn that limit off.
+`bm_wpexp_login_pause_duration` - Customize the length of the pause, in seconds. Defaults to 15 minutes.
 `bm_wpexp_modify_htaccess_on_install` - Return false to stop the .htaccess file from being modified on install.
+
+#### Limits for failed sign-ins
+
+After 5 failed sign-ins for an account, it is paused for 15 minutes for the IP address that failed. The owner can still sign in from another IP address, so an attacker cannot
+lock an administrator out. After 20 failures for any accounts, the IP address itself is paused.
+
+- During a pause, the right password is refused too.
+- A password reset ends the pause of the account, but not of the IP address.
+- An attacker who uses many IP addresses gets around these limits. Two-factor authentication protects against that.
+- Telemetry sends attempts during a pause as `auth.login_failed`, with `bm_wpexp_login_paused` as the reason.
+
+Behind a proxy such as Cloudflare, WordPress can see the IP address of the proxy instead of the visitor's. One attacker could then pause sign-ins for everyone. Site Health
+warns about this. Ideally, let the web server set the right address. Otherwise return it from the filter that two-factor authentication also uses:
+
+```php
+add_filter( 'bm_wpexp_two_factor_client_ip', fn( $ip ) => $_SERVER['HTTP_CF_CONNECTING_IP'] ?? $ip );
+```
+
+Only do this if the server accepts no traffic that goes around the proxy. Otherwise an attacker can send a false address. If the address is internal, such as `10.0.0.5`, the
+limits do nothing.
 
 ### Seriously Simple Podcasting
 
