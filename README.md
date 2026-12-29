@@ -18,6 +18,10 @@ For almost every feature there is a filter, constant or action allowing you to c
 
 - Adds link to a "My Website" dashboard powered by BM360.
 
+### Access Review
+
+- E-mail a list of everyone with admin panel access, grouped by role, on the first day of each quarter. Turn it on and set the recipients under Settings → General. Only sent from production environments.
+
 ### Admin & Admin Bar
 
 - Add slight Bernskiold branding
@@ -162,6 +166,10 @@ The WooCommerce integration automatically runs if WooCommerce is active.
 
 `BM_WP_WEBSITE_UUID` - Set the website UUID from BM360. Don't forget to add the server IP to the website in BM360 to allow access.
 `bm_wpexp_show_admin_page_cc_dashboard` - Disable the admin page for the dashboard, even if the UUID is set.
+
+### Access Review
+
+`bm_wpexp_access_review_roles_without_access` - Customize the array of roles left out of the access review. Defaults to roles that can only edit their own profile, such as subscribers and WooCommerce customers.
 
 ### Admin
 

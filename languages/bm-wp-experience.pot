@@ -733,3 +733,79 @@ msgstr ""
 msgctxt "bm website about url"
 msgid "https://bernskiold.com/en/cc-embed/about/"
 msgstr ""
+
+#: src/Modules/Access_Review.php
+msgid "Access Review"
+msgstr ""
+
+#: src/Modules/Access_Review.php
+msgid "Quarterly access review"
+msgstr ""
+
+#: src/Modules/Access_Review.php
+msgid "Recipients"
+msgstr ""
+
+#: src/Modules/Access_Review.php
+msgid "E-mail a list of users with admin panel access every quarter"
+msgstr ""
+
+#: src/Modules/Access_Review.php
+msgid "Only sent from production environments."
+msgstr ""
+
+#. translators: 1. Date
+#: src/Modules/Access_Review.php
+#, php-format
+msgid "Next review: %s"
+msgstr ""
+
+#: src/Modules/Access_Review.php
+msgid "Separate e-mail addresses with commas."
+msgstr ""
+
+#. translators: 1. Comma-separated list of e-mail addresses
+#: src/Modules/Access_Review.php
+#, php-format
+msgid "These access review recipients are not valid e-mail addresses and were removed: %s"
+msgstr ""
+
+#. translators: 1. Site Name
+#: src/Modules/Access_Review.php
+#, php-format
+msgid "[%s] Quarterly access review"
+msgstr ""
+
+#: src/Modules/Access_Review.php
+msgid "Super Admin"
+msgstr ""
+
+#: src/Modules/Access_Review.php
+msgid "Individually granted permissions"
+msgstr ""
+
+#. translators: 1. Site Name, 2. Site URL
+#: views/emails/access-review.php
+#, php-format
+msgid "These users can access the admin panel of %1$s (%2$s). Please check that each of them still needs it. If someone doesn't, change their role to Subscriber."
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "Name"
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "Username"
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "Manage users"
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "Changing the role is not enough for these users. Remove their super admin privileges in the network admin."
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "Changing the role is not enough for these users. Remove their extra permissions too, for example with a role editor plugin."
+msgstr ""
