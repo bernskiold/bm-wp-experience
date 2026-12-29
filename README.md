@@ -21,6 +21,7 @@ For almost every feature there is a filter, constant or action allowing you to c
 ### Access Review
 
 - E-mail a list of everyone with admin panel access, grouped by role, on the first day of each quarter. Turn it on and set the recipients under Settings → General. Only sent from production environments.
+- For each user, the list shows the last sign-in, whether two-factor authentication is on, and the application passwords with their last use. The plugin records sign-ins from the moment it is updated, also while the review is off.
 
 ### Admin & Admin Bar
 

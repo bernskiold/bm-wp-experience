@@ -791,14 +791,6 @@ msgid "These users can access the admin panel of %1$s (%2$s). Please check that 
 msgstr ""
 
 #: views/emails/access-review.php
-msgid "Name"
-msgstr ""
-
-#: views/emails/access-review.php
-msgid "Username"
-msgstr ""
-
-#: views/emails/access-review.php
 msgid "Manage users"
 msgstr ""
 
@@ -880,4 +872,54 @@ msgstr ""
 
 #: src/Modules/Health_Checks/Security/Tarpit_Robots_Check.php
 msgid "Tarpit Rules in robots.txt"
+msgstr ""
+
+#. translators: 1. Date
+#: src/Modules/Access_Review.php
+#, php-format
+msgid "none since %s"
+msgstr ""
+
+#. translators: 1. Name of the application password
+#: src/Modules/Access_Review.php
+#, php-format
+msgid "%s, never used"
+msgstr ""
+
+#. translators: 1. Name of the application password, 2. Date
+#: src/Modules/Access_Review.php
+#, php-format
+msgid "%1$s, last used %2$s"
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "An application password lets another system sign in as the user, without a two-factor code. Remove the ones that nobody uses."
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "User"
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "Last sign-in:"
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "Two-factor:"
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "Application password:"
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "on"
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "off"
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "Sign-in"
 msgstr ""
