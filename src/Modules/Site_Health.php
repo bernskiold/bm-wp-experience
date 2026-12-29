@@ -10,6 +10,7 @@ class Site_Health extends Module {
         Security\Env_File_Check::class,
         Security\Bm_Config_Check::class,
         Security\Maintenance_Plan_Check::class,
+        Security\Tarpit_Robots_Check::class,
     ];
 
     public static function hooks(): void {

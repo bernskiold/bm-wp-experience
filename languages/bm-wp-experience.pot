@@ -809,3 +809,75 @@ msgstr ""
 #: views/emails/access-review.php
 msgid "Changing the role is not enough for these users. Remove their extra permissions too, for example with a role editor plugin."
 msgstr ""
+
+#: src/Enums/TarpitTrap.php
+msgid "It followed a leaked address into the endless folders."
+msgstr ""
+
+#: src/Enums/TarpitTrap.php
+msgid "It used the token that the API trap leaked."
+msgstr ""
+
+#: src/Enums/TarpitTrap.php
+msgid "It changed the leaked token to get more access."
+msgstr ""
+
+#. translators: 1. IP address
+#: src/Modules/Tarpit.php
+#, php-format
+msgid "IP address: %s"
+msgstr ""
+
+#. translators: 1. HTTP method and path
+#: src/Modules/Tarpit.php
+#, php-format
+msgid "Request: %s"
+msgstr ""
+
+#. translators: 1. User agent of the visitor
+#: src/Modules/Tarpit.php
+#, php-format
+msgid "User agent: %s"
+msgstr ""
+
+#. translators: 1. Site URL
+#: src/Modules/Tarpit.php
+#, php-format
+msgid "Website: %s"
+msgstr ""
+
+#. translators: 1. Date and time
+#: src/Modules/Tarpit.php
+#, php-format
+msgid "Time: %s"
+msgstr ""
+
+#: src/Modules/Tarpit.php
+msgid "The IP address is not blocked."
+msgstr ""
+
+#. translators: 1. Site Name
+#: src/Modules/Tarpit.php
+#, php-format
+msgid "[%s] The tarpit caught a probable AI agent"
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Tarpit_Robots_Check.php
+msgid "The robots.txt file needs no changes for the tarpit."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Tarpit_Robots_Check.php
+msgid "WordPress adds the rules for the tarpit itself, the file already has them, or the tarpit is off."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Tarpit_Robots_Check.php
+msgid "The robots.txt file lacks the rules for the tarpit."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Tarpit_Robots_Check.php
+msgid "The tarpit traps AI agents that look for weak points in the site. This site has its own robots.txt file, so WordPress cannot tell search engines to ignore the traps. To fix, add these lines to the file:"
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Tarpit_Robots_Check.php
+msgid "Tarpit Rules in robots.txt"
+msgstr ""
