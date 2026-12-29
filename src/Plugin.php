@@ -48,6 +48,7 @@ class Plugin extends BasePlugin {
 		Modules\Tarpit::class,
 		Modules\Telemetry::class,
 		Modules\Updates::class,
+		Modules\Upload_Lock::class,
 		Modules\Users::class,
 		Modules\XML_RPC::class,
 	];
