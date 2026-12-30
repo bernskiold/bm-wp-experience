@@ -48,8 +48,15 @@ class RestApiBasicAuthTest extends TestCase {
 		TwoFactorAuthentication::set_user_two_factor_enabled( true, $this->user_id );
 	}
 
-	public function test_account_password_works_without_two_factor(): void {
+	public function test_account_password_works_when_two_factor_is_not_required(): void {
+		get_userdata( $this->user_id )->set_role( 'subscriber' );
+
 		$this->assertSame( $this->user_id, $this->authenticate( 'api-user', 'c0rrect-h0rse-battery' ) );
+	}
+
+	public function test_account_password_is_refused_until_required_two_factor_is_set_up(): void {
+		$this->assertFalse( TwoFactorAuthentication::has_user_two_factor( $this->user_id ) );
+		$this->assertEmpty( $this->authenticate( 'api-user', 'c0rrect-h0rse-battery' ) );
 	}
 
 	public function test_wrong_password_is_rejected(): void {

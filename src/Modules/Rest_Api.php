@@ -110,14 +110,14 @@ class Rest_Api extends Module {
         $password = wp_strip_all_tags($_SERVER['PHP_AUTH_PW']);
 
         /*
-         * Accounts with two-factor authentication sign in to the REST API with
-         * an Application Password, which WordPress core validates on this same
-         * filter before we run. Their account password alone is not accepted
-         * here, since it would skip the second step.
+         * Accounts that have or must have two-factor authentication sign in to
+         * the REST API with an Application Password, which WordPress core
+         * validates on this same filter before we run. Their account password
+         * alone is not accepted here, since it would skip the second step.
          */
         $account = get_user_by('login', $username) ?: get_user_by('email', $username);
 
-        if ($account && TwoFactorAuthentication::has_user_two_factor($account->ID)) {
+        if ($account && TwoFactorAuthentication::needs_second_step($account->ID)) {
             return $user;
         }
 

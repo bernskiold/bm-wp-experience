@@ -5,6 +5,7 @@ namespace Bernskiold\WP\Experience\Tests;
 use Bernskiold\WP\Experience\Install;
 use Bernskiold\WP\Experience\Modules\Htaccess\ResponseHeaders;
 use Bernskiold\WP\Experience\Modules\Htaccess\XMLRPC_Protection;
+use Bernskiold\WP\Experience\Modules\Upload_Lock;
 
 class HtaccessTest extends TestCase {
 
@@ -68,6 +69,29 @@ class HtaccessTest extends TestCase {
 
 		$this->assertStringNotContainsString( 'BM Disable XMLRPC', file_get_contents( $this->path ) );
 		$this->assertStringContainsString( '# BM HTTP Response Headers', file_get_contents( $this->path ) );
+	}
+
+	public function test_the_upload_lock_keeps_other_rules_and_repairs_itself(): void {
+		$path = Upload_Lock::get_uploads()['basedir'] . '/.htaccess';
+		wp_mkdir_p( dirname( $path ) );
+		file_put_contents( $path, "Options -Indexes\n" );
+
+		Upload_Lock::sync();
+		$locked = file_get_contents( $path );
+		$this->assertStringContainsString( 'Require all denied', $locked );
+		$this->assertStringContainsString( 'Options -Indexes', $locked );
+
+		file_put_contents( $path, str_replace( 'denied', 'granted', $locked ) );
+		Upload_Lock::sync();
+		$this->assertStringContainsString( 'Require all denied', file_get_contents( $path ) );
+		$this->assertStringNotContainsString( 'granted', file_get_contents( $path ) );
+		$this->assertSame( 1, substr_count( file_get_contents( $path ), '<FilesMatch' ) );
+
+		add_filter( 'bm_wpexp_block_php_in_uploads', '__return_false' );
+		Upload_Lock::sync();
+		$this->assertSame( 'Options -Indexes', trim( file_get_contents( $path ) ) );
+
+		unlink( $path );
 	}
 
 	public function test_response_headers_ruleset_can_be_toggled(): void {

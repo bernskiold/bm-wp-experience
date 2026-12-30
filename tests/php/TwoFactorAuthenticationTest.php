@@ -25,15 +25,6 @@ class TwoFactorAuthenticationTest extends WP_Ajax_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 
-		// hooks() bails out without Imagick (needed for the QR code only).
-		if ( ! has_action( 'wp_ajax_bmwp_validate_two_factor' ) ) {
-			add_action( 'wp_ajax_bmwp_validate_two_factor', [ TwoFactorAuthentication::class, '_ajax_validate' ] );
-			add_action( 'wp_ajax_nopriv_bmwp_validate_two_factor', [ TwoFactorAuthentication::class, '_ajax_validate' ] );
-			add_action( 'wp_ajax_bmwp_activate_two_factor', [ TwoFactorAuthentication::class, '_ajax_activate' ] );
-			add_action( 'wp_ajax_nopriv_bmwp_activate_two_factor', [ TwoFactorAuthentication::class, '_ajax_activate' ] );
-			add_action( 'wp_ajax_bmwp_deactivate_two_factor', [ TwoFactorAuthentication::class, '_ajax_deactivate' ] );
-		}
-
 		add_action( 'bm_wpexp_before_two_factor_login_template', static function ( $template, $args ) {
 			throw new Template_Exception( $template, $args );
 		}, 10, 2 );
@@ -263,12 +254,7 @@ class TwoFactorAuthenticationTest extends WP_Ajax_UnitTestCase {
 	// Registration, status, QR code and profile markup.
 	// ---------------------------------------------------------------------
 
-	public function test_login_and_profile_hooks_are_registered_when_imagick_is_available(): void {
-		if ( ! extension_loaded( 'imagick' ) ) {
-			$this->assertNotFalse( has_action( 'admin_notices', [ TwoFactorAuthentication::class, 'admin_notice_no_imagick' ] ) );
-			$this->markTestSkipped( 'Imagick is not loaded; only the admin notice is registered.' );
-		}
-
+	public function test_login_and_profile_hooks_are_registered(): void {
 		$this->assertSame( 2, has_action( 'wp_login', [ TwoFactorAuthentication::class, 'handle_2fa_check_on_login' ] ) );
 		$this->assertSame( 3, has_action( 'wp_login', [ TwoFactorAuthentication::class, 'handle_login' ] ) );
 		$this->assertNotFalse( has_action( 'login_form_2fa_validation', [ TwoFactorAuthentication::class, 'validate_login' ] ) );
@@ -301,15 +287,11 @@ class TwoFactorAuthenticationTest extends WP_Ajax_UnitTestCase {
 		$this->assertStringContainsString( 'issuer=' . rawurlencode( get_bloginfo( 'name' ) ), $url );
 	}
 
-	public function test_qr_code_image_is_a_png_data_uri(): void {
-		if ( ! extension_loaded( 'imagick' ) ) {
-			$this->markTestSkipped( 'Imagick is required to render the QR code.' );
-		}
-
+	public function test_qr_code_image_is_an_svg_data_uri(): void {
 		$image = ( new TwoFactorAuthentication() )->generate_qr_code_image( get_user_by( 'ID', $this->editor_id ) );
 
-		$this->assertStringStartsWith( 'data:image/png;base64, ', $image );
-		$this->assertStringStartsWith( "\x89PNG", base64_decode( substr( $image, strlen( 'data:image/png;base64, ' ) ) ) );
+		$this->assertStringStartsWith( 'data:image/svg+xml;base64,', $image );
+		$this->assertStringStartsWith( '<svg ', base64_decode( substr( $image, strlen( 'data:image/svg+xml;base64,' ) ) ) );
 	}
 
 	public function test_two_factor_status_can_be_toggled(): void {
@@ -367,10 +349,6 @@ class TwoFactorAuthenticationTest extends WP_Ajax_UnitTestCase {
 	}
 
 	public function test_profile_section_renders_the_setup_markup(): void {
-		if ( ! extension_loaded( 'imagick' ) ) {
-			$this->markTestSkipped( 'Imagick is required to render the QR code.' );
-		}
-
 		wp_set_current_user( $this->editor_id );
 
 		ob_start();
@@ -406,10 +384,6 @@ class TwoFactorAuthenticationTest extends WP_Ajax_UnitTestCase {
 	}
 
 	public function test_profile_section_offers_disable_when_two_factor_is_enabled(): void {
-		if ( ! extension_loaded( 'imagick' ) ) {
-			$this->markTestSkipped( 'Imagick is required to render the QR code.' );
-		}
-
 		wp_set_current_user( $this->editor_id );
 		$this->enable_for( $this->editor_id );
 
@@ -706,10 +680,6 @@ class TwoFactorAuthenticationTest extends WP_Ajax_UnitTestCase {
 	}
 
 	public function test_profile_screen_shows_the_edited_users_status(): void {
-		if ( ! extension_loaded( 'imagick' ) ) {
-			$this->markTestSkipped( 'Imagick is required to render the QR code.' );
-		}
-
 		$this->enable_for( $this->admin_id );
 		wp_set_current_user( $this->admin_id );
 
