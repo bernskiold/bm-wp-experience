@@ -294,6 +294,17 @@ class TelemetryTest extends TestCase {
 		$this->assertSame( [ 'plugin.updated' ], array_column( $this->sent_events(), 'event' ) );
 	}
 
+	public function test_changed_files_are_sent(): void {
+		do_action( 'bm_wpexp_files_changed', [ 'component' => 'plugin:shop', 'new' => false, 'count' => 2, 'files' => [ 'a.php', 'b.php' ] ] );
+		do_action( 'bm_wpexp_files_checked', [ 'changed' => 2, 'components' => [] ] );
+
+		$events = $this->sent_events();
+
+		$this->assertSame( [ [ 'files.changed', 'warning' ], [ 'files.checked', 'info' ] ], array_map( static fn( $event ) => [ $event['event'], $event['level'] ], $events ) );
+		$this->assertSame( '2 unexpected file changes in plugin:shop', $events[0]['message'] );
+		$this->assertSame( [ 'a.php', 'b.php' ], $events[0]['context']['files'] );
+	}
+
 	public function test_a_failed_mail_is_sent_without_the_message_or_recipient(): void {
 		do_action( 'wp_mail_failed', new WP_Error( 'wp_mail_failed', 'Rejected: <bob@example.org> unknown', [ 'message' => 'Private text' ] ) );
 

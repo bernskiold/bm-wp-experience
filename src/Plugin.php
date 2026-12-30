@@ -36,6 +36,7 @@ class Plugin extends BasePlugin {
 		Modules\Customizer::class,
 		Modules\Dashboard::class,
 		Modules\Environments::class,
+		Modules\File_Changes::class,
 		Modules\Login_Limits::class,
 		Modules\Mail::class,
 		Modules\Matomo::class,
