@@ -4,6 +4,7 @@ namespace Bernskiold\WP\Experience\Modules;
 
 use Bernskiold\WP\Experience\Plugin;
 use DateTimeImmutable;
+use WP_Application_Passwords;
 use WP_User;
 
 /**
@@ -18,10 +19,27 @@ class Access_Review extends Module {
 	public const RECIPIENTS_OPTION = 'bm_wp_access_review_recipients';
 	public const CRON_HOOK         = 'bm_wpexp_send_access_review';
 
+	/**
+	 * User meta with the time of the last sign-in. WordPress does not keep it.
+	 */
+	public const LAST_LOGIN_META_KEY = 'bm_wpexp_last_login';
+
+	/**
+	 * When this site started to record sign-ins.
+	 */
+	public const RECORDING_SINCE_OPTION = 'bm_wpexp_last_login_since';
+
 	public static function hooks(): void {
 		add_action( 'admin_init', [ self::class, 'register_settings' ] );
 		add_action( 'init', [ self::class, 'sync_schedule' ] );
 		add_action( self::CRON_HOOK, [ self::class, 'send' ] );
+
+		// Also while the review is off, so that the first one is useful.
+		// Two-factor stops the request at priority 2 and 3, so wp_login only
+		// gets here for sign-ins that are complete.
+		add_action( 'init', [ self::class, 'start_recording' ] );
+		add_action( 'wp_login', static fn( string $username, WP_User $user ) => self::record_login( $user->ID ), 10, 2 );
+		add_action( 'bm_wpexp_two_factor_login', [ self::class, 'record_login' ] );
 	}
 
 	public static function register_settings(): void {
@@ -119,6 +137,49 @@ class Access_Review extends Module {
 
 		// Month 13 rolls over to January of the next year.
 		return $date->setDate( (int) $date->format( 'Y' ), $quarter * 3 + 1, 1 )->setTime( 8, 0 );
+	}
+
+	public static function start_recording(): void {
+		if ( ! get_option( self::RECORDING_SINCE_OPTION ) ) {
+			update_option( self::RECORDING_SINCE_OPTION, time() );
+		}
+	}
+
+	public static function record_login( int $user_id ): void {
+		update_user_meta( $user_id, self::LAST_LOGIN_META_KEY, time() );
+	}
+
+	/**
+	 * The date of the last sign-in, or since when there has been none.
+	 */
+	public static function describe_last_login( WP_User $user ): string {
+		$format     = get_option( 'date_format' );
+		$last_login = (int) get_user_meta( $user->ID, self::LAST_LOGIN_META_KEY, true );
+
+		if ( $last_login ) {
+			return (string) wp_date( $format, $last_login );
+		}
+
+		// A newer account cannot have signed in before it existed.
+		$since = max( (int) get_option( self::RECORDING_SINCE_OPTION ), (int) strtotime( $user->user_registered . ' UTC' ) );
+
+		/* translators: 1. Date */
+		return sprintf( __( 'none since %s', 'bm-wp-experience' ), wp_date( $format, $since ) );
+	}
+
+	/**
+	 * @return string[] One line for each application password of the user.
+	 */
+	public static function describe_application_passwords( WP_User $user ): array {
+		return array_map( static function ( array $item ) {
+			if ( empty( $item['last_used'] ) ) {
+				/* translators: 1. Name of the application password */
+				return sprintf( __( '%s, never used', 'bm-wp-experience' ), $item['name'] );
+			}
+
+			/* translators: 1. Name of the application password, 2. Date */
+			return sprintf( __( '%1$s, last used %2$s', 'bm-wp-experience' ), $item['name'], wp_date( get_option( 'date_format' ), $item['last_used'] ) );
+		}, WP_Application_Passwords::get_user_application_passwords( $user->ID ) );
 	}
 
 	public static function send(): void {

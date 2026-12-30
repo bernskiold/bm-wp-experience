@@ -6,6 +6,9 @@
  * @var array<string, WP_User[]> $groups
  */
 
+use Bernskiold\WP\Experience\Modules\Access_Review;
+use Bernskiold\WP\Experience\Modules\Security\TwoFactorAuthentication;
+
 defined( 'ABSPATH' ) || exit;
 
 $bm_cell = 'padding: 8px 8px 8px 0; border-bottom: 1px solid #ddd; text-align: left; vertical-align: top;';
@@ -32,6 +35,7 @@ $bm_notes = [
 			echo esc_html( sprintf( __( 'These users can access the admin panel of %1$s (%2$s). Please check that each of them still needs it. If someone doesn\'t, change their role to Subscriber.', 'bm-wp-experience' ), $site_name, home_url() ) );
 			?>
 		</p>
+		<p><?php esc_html_e( 'An application password lets another system sign in as the user, without a two-factor code. Remove the ones that nobody uses.', 'bm-wp-experience' ); ?></p>
 
 		<?php foreach ( $groups as $bm_label => $bm_users ) : ?>
 			<h2 style="margin: 28px 0 4px; font-size: 17px;"><?php echo esc_html( $bm_label . ' (' . count( $bm_users ) . ')' ); ?></h2>
@@ -41,17 +45,25 @@ $bm_notes = [
 			<table width="100%" cellpadding="0" cellspacing="0" style="width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; word-wrap: break-word;">
 				<thead>
 					<tr>
-						<th scope="col" width="29%" style="<?php echo esc_attr( $bm_head ); ?>"><?php esc_html_e( 'Name', 'bm-wp-experience' ); ?></th>
-						<th scope="col" width="33%" style="<?php echo esc_attr( $bm_head ); ?>"><?php esc_html_e( 'Username', 'bm-wp-experience' ); ?></th>
-						<th scope="col" width="38%" style="<?php echo esc_attr( $bm_head ); ?>"><?php esc_html_e( 'E-mail address', 'bm-wp-experience' ); ?></th>
+						<th scope="col" width="45%" style="<?php echo esc_attr( $bm_head ); ?>"><?php esc_html_e( 'User', 'bm-wp-experience' ); ?></th>
+						<th scope="col" width="55%" style="<?php echo esc_attr( $bm_head ); ?>"><?php esc_html_e( 'Sign-in', 'bm-wp-experience' ); ?></th>
 					</tr>
 				</thead>
 				<tbody>
 					<?php foreach ( $bm_users as $bm_user ) : ?>
 						<tr>
-							<td style="<?php echo esc_attr( $bm_cell ); ?>"><?php echo esc_html( $bm_user->display_name ); ?></td>
-							<td style="<?php echo esc_attr( $bm_cell ); ?>"><?php echo esc_html( $bm_user->user_login ); ?></td>
-							<td style="<?php echo esc_attr( $bm_cell ); ?>"><?php echo esc_html( $bm_user->user_email ); ?></td>
+							<td style="<?php echo esc_attr( $bm_cell ); ?>">
+								<strong><?php echo esc_html( $bm_user->display_name ); ?></strong><br>
+								<?php echo esc_html( $bm_user->user_login ); ?><br>
+								<?php echo esc_html( $bm_user->user_email ); ?>
+							</td>
+							<td style="<?php echo esc_attr( $bm_cell ); ?>">
+								<?php esc_html_e( 'Last sign-in:', 'bm-wp-experience' ); ?> <?php echo esc_html( Access_Review::describe_last_login( $bm_user ) ); ?><br>
+								<?php esc_html_e( 'Two-factor:', 'bm-wp-experience' ); ?> <?php echo TwoFactorAuthentication::has_user_two_factor( $bm_user->ID ) ? esc_html__( 'on', 'bm-wp-experience' ) : esc_html__( 'off', 'bm-wp-experience' ); ?>
+								<?php foreach ( Access_Review::describe_application_passwords( $bm_user ) as $bm_password ) : ?>
+									<br><?php esc_html_e( 'Application password:', 'bm-wp-experience' ); ?> <?php echo esc_html( $bm_password ); ?>
+								<?php endforeach; ?>
+							</td>
 						</tr>
 					<?php endforeach; ?>
 				</tbody>
