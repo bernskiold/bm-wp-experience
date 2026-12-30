@@ -276,7 +276,8 @@ default) restricts all endpoints. `users` restricts only the users endpoint. `no
 ### Security
 
 **Enforce Two Factor Authentication:** By default two-factor authentication is an opt-in option for users. To force it, please define `BM_WP_REQUIRE_TWO_FACTOR` to true in your
-config. By default all core roles with admin access are required to opt in.
+config. By default all core roles with admin access are required to opt in. These users must sign in to the REST API with an Application Password, also before they have set up
+two-factor authentication.
 
 `bm_wpexp_weak_passwords` - Customize the array of passwords that are always considered weak.
 `bm_wpexp_roles_requiring_two_factor` - Customize the array of roles which are required to have two-factor authentication enabled.
