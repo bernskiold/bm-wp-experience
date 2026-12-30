@@ -178,14 +178,15 @@ class Telemetry extends Module {
 	}
 
 	/**
-	 * Only for two-factor accounts, which never reach wp_login_failed. For
-	 * others, the REST API tries the account password next, which may succeed.
+	 * Only for accounts that need two-factor, which never reach
+	 * wp_login_failed. For others, the REST API tries the account password
+	 * next, which may succeed.
 	 */
 	public static function log_failed_application_password( WP_Error $error ): void {
 		$username = (string) ( $_SERVER['PHP_AUTH_USER'] ?? '' );
 		$user     = get_user_by( 'login', $username ) ?: get_user_by( 'email', $username );
 
-		if ( $user && TwoFactorAuthentication::has_user_two_factor( $user->ID ) ) {
+		if ( $user && TwoFactorAuthentication::needs_second_step( $user->ID ) ) {
 			self::log_failed_login( $username, $error );
 		}
 	}

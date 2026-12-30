@@ -541,14 +541,6 @@ msgstr ""
 msgid "Authentication is required."
 msgstr "Autentisering krävs."
 
-#: src/Modules/Security/TwoFactorAuthentication.php:53
-msgid ""
-"The Two Factor Authentication module requires the Imagick PHP extension to be "
-"installed."
-msgstr ""
-"Modulen för tvåfaktorsautentisering kräver att PHP-tillägget Imagick är "
-"installerat."
-
 #: src/Modules/Security/TwoFactorAuthentication.php:293
 msgid "The code you entered is not valid. Please try again."
 msgstr "Koden du angav är inte giltig. Försök igen."
@@ -863,14 +855,6 @@ msgid "These users can access the admin panel of %1$s (%2$s). Please check that 
 msgstr "Dessa användare har åtkomst till adminpanelen för %1$s (%2$s). Kontrollera att var och en av dem fortfarande behöver det. Om någon inte behöver det, ändra deras roll till Prenumerant."
 
 #: views/emails/access-review.php
-msgid "Name"
-msgstr "Namn"
-
-#: views/emails/access-review.php
-msgid "Username"
-msgstr "Användarnamn"
-
-#: views/emails/access-review.php
 msgid "Manage users"
 msgstr "Hantera användare"
 
@@ -953,3 +937,120 @@ msgstr "Tarpit fångar AI-agenter som letar efter svagheter på webbplatsen. Web
 #: src/Modules/Health_Checks/Security/Tarpit_Robots_Check.php
 msgid "Tarpit Rules in robots.txt"
 msgstr "Regler för Tarpit i robots.txt"
+
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+msgid "The site knows the IP address of its visitors."
+msgstr "Webbplatsen känner till besökarnas IP-adresser."
+
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+msgid "The site can pause sign-ins from an IP address after too many failures."
+msgstr "Webbplatsen kan pausa inloggningar från en IP-adress efter för många misslyckade försök."
+
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+msgid "The site sees the IP address of a proxy instead of its visitors."
+msgstr "Webbplatsen ser en proxys IP-adress i stället för besökarnas."
+
+#. translators: 1. IP address
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+#, php-format
+msgid "Your IP address seems to be %s. It belongs to a proxy or an internal network. The limits for failed sign-ins cannot tell visitors apart, so they do not work, or one attacker can pause sign-ins for everyone."
+msgstr "Din IP-adress verkar vara %s. Den tillhör en proxy eller ett internt nätverk. Gränserna för misslyckade inloggningar kan inte skilja besökare åt. De fungerar därför inte, eller så kan en angripare pausa inloggningen för alla."
+
+#. translators: 1. Filter name
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+#, php-format
+msgid "To fix, set the visitor's IP address in the server configuration, or return it from the %s filter."
+msgstr "Åtgärda det genom att ange besökarens IP-adress i serverkonfigurationen eller returnera den från filtret %s."
+
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+msgid "IP Address of Visitors"
+msgstr "Besökarnas IP-adress"
+
+#. translators: 1. Number of minutes
+#: src/Modules/Login_Limits.php
+#, php-format
+msgid "Too many failed sign-in attempts. Please wait %d minute and try again."
+msgid_plural "Too many failed sign-in attempts. Please wait %d minutes and try again."
+msgstr[0] "För många misslyckade inloggningsförsök. Vänta %d minut och försök igen."
+msgstr[1] "För många misslyckade inloggningsförsök. Vänta %d minuter och försök igen."
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "Could not check whether PHP files in the uploads folder can run."
+msgstr "Det gick inte att kontrollera om PHP-filer i uppladdningsmappen kan köras."
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "The site could not create or open a test file in the uploads folder."
+msgstr "Webbplatsen kunde inte skapa eller öppna en testfil i uppladdningsmappen."
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "PHP files in the uploads folder cannot run."
+msgstr "PHP-filer i uppladdningsmappen kan inte köras."
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "If an attacker manages to upload a PHP file, the server does not run it."
+msgstr "Om en angripare lyckas ladda upp en PHP-fil kör servern den inte."
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "PHP files in the uploads folder can run."
+msgstr "PHP-filer i uppladdningsmappen kan köras."
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "An attacker who manages to upload a PHP file can take over the site. On Apache and LiteSpeed, this plugin adds a rule to the .htaccess file in the uploads folder once a day. Check that the file can be written, and that the server reads .htaccess files."
+msgstr "En angripare som lyckas ladda upp en PHP-fil kan ta över webbplatsen. På Apache och LiteSpeed lägger detta tillägg till en regel i .htaccess-filen i uppladdningsmappen en gång per dag. Kontrollera att filen går att skriva till och att servern läser .htaccess-filer."
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "On nginx, add this rule to the server configuration, above the rule that runs PHP files:"
+msgstr "På nginx lägger du till denna regel i serverkonfigurationen, ovanför regeln som kör PHP-filer:"
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "PHP Files in the Uploads Folder"
+msgstr "PHP-filer i uppladdningsmappen"
+
+#. translators: 1. Date
+#: src/Modules/Access_Review.php
+#, php-format
+msgid "none since %s"
+msgstr "ingen sedan %s"
+
+#. translators: 1. Name of the application password
+#: src/Modules/Access_Review.php
+#, php-format
+msgid "%s, never used"
+msgstr "%s, aldrig använt"
+
+#. translators: 1. Name of the application password, 2. Date
+#: src/Modules/Access_Review.php
+#, php-format
+msgid "%1$s, last used %2$s"
+msgstr "%1$s, senast använt %2$s"
+
+#: views/emails/access-review.php
+msgid "An application password lets another system sign in as the user, without a two-factor code. Remove the ones that nobody uses."
+msgstr "Med ett applikationslösenord kan ett annat system logga in som användaren, utan tvåfaktorskod. Ta bort dem som ingen använder."
+
+#: views/emails/access-review.php
+msgid "User"
+msgstr "Användare"
+
+#: views/emails/access-review.php
+msgid "Last sign-in:"
+msgstr "Senaste inloggning:"
+
+#: views/emails/access-review.php
+msgid "Two-factor:"
+msgstr "Tvåfaktor:"
+
+#: views/emails/access-review.php
+msgid "Application password:"
+msgstr "Applikationslösenord:"
+
+#: views/emails/access-review.php
+msgid "on"
+msgstr "på"
+
+#: views/emails/access-review.php
+msgid "off"
+msgstr "av"
+
+#: views/emails/access-review.php
+msgid "Sign-in"
+msgstr "Inloggning"

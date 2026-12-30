@@ -37,6 +37,7 @@ class Plugin extends BasePlugin {
 		Modules\Dashboard::class,
 		Modules\Environments::class,
 		Modules\File_Changes::class,
+		Modules\Login_Limits::class,
 		Modules\Mail::class,
 		Modules\Matomo::class,
         Modules\Matomo_Sync::class,
@@ -49,6 +50,7 @@ class Plugin extends BasePlugin {
 		Modules\Tarpit::class,
 		Modules\Telemetry::class,
 		Modules\Updates::class,
+		Modules\Upload_Lock::class,
 		Modules\Users::class,
 		Modules\XML_RPC::class,
 	];

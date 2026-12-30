@@ -489,12 +489,6 @@ msgstr ""
 msgid "Authentication is required."
 msgstr ""
 
-#: src/Modules/Security/TwoFactorAuthentication.php:53
-msgid ""
-"The Two Factor Authentication module requires the Imagick PHP extension to "
-"be installed."
-msgstr ""
-
 #: src/Modules/Security/TwoFactorAuthentication.php:293
 msgid "The code you entered is not valid. Please try again."
 msgstr ""
@@ -791,14 +785,6 @@ msgid "These users can access the admin panel of %1$s (%2$s). Please check that 
 msgstr ""
 
 #: views/emails/access-review.php
-msgid "Name"
-msgstr ""
-
-#: views/emails/access-review.php
-msgid "Username"
-msgstr ""
-
-#: views/emails/access-review.php
 msgid "Manage users"
 msgstr ""
 
@@ -880,4 +866,121 @@ msgstr ""
 
 #: src/Modules/Health_Checks/Security/Tarpit_Robots_Check.php
 msgid "Tarpit Rules in robots.txt"
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+msgid "The site knows the IP address of its visitors."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+msgid "The site can pause sign-ins from an IP address after too many failures."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+msgid "The site sees the IP address of a proxy instead of its visitors."
+msgstr ""
+
+#. translators: 1. IP address
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+#, php-format
+msgid "Your IP address seems to be %s. It belongs to a proxy or an internal network. The limits for failed sign-ins cannot tell visitors apart, so they do not work, or one attacker can pause sign-ins for everyone."
+msgstr ""
+
+#. translators: 1. Filter name
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+#, php-format
+msgid "To fix, set the visitor's IP address in the server configuration, or return it from the %s filter."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Client_Ip_Check.php
+msgid "IP Address of Visitors"
+msgstr ""
+
+#. translators: 1. Number of minutes
+#: src/Modules/Login_Limits.php
+#, php-format
+msgid "Too many failed sign-in attempts. Please wait %d minute and try again."
+msgid_plural "Too many failed sign-in attempts. Please wait %d minutes and try again."
+msgstr[0] ""
+msgstr[1] ""
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "Could not check whether PHP files in the uploads folder can run."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "The site could not create or open a test file in the uploads folder."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "PHP files in the uploads folder cannot run."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "If an attacker manages to upload a PHP file, the server does not run it."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "PHP files in the uploads folder can run."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "An attacker who manages to upload a PHP file can take over the site. On Apache and LiteSpeed, this plugin adds a rule to the .htaccess file in the uploads folder once a day. Check that the file can be written, and that the server reads .htaccess files."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "On nginx, add this rule to the server configuration, above the rule that runs PHP files:"
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "PHP Files in the Uploads Folder"
+msgstr ""
+
+#. translators: 1. Date
+#: src/Modules/Access_Review.php
+#, php-format
+msgid "none since %s"
+msgstr ""
+
+#. translators: 1. Name of the application password
+#: src/Modules/Access_Review.php
+#, php-format
+msgid "%s, never used"
+msgstr ""
+
+#. translators: 1. Name of the application password, 2. Date
+#: src/Modules/Access_Review.php
+#, php-format
+msgid "%1$s, last used %2$s"
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "An application password lets another system sign in as the user, without a two-factor code. Remove the ones that nobody uses."
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "User"
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "Last sign-in:"
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "Two-factor:"
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "Application password:"
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "on"
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "off"
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "Sign-in"
 msgstr ""
