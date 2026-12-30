@@ -541,14 +541,6 @@ msgstr ""
 msgid "Authentication is required."
 msgstr "Autentisering krävs."
 
-#: src/Modules/Security/TwoFactorAuthentication.php:53
-msgid ""
-"The Two Factor Authentication module requires the Imagick PHP extension to be "
-"installed."
-msgstr ""
-"Modulen för tvåfaktorsautentisering kräver att PHP-tillägget Imagick är "
-"installerat."
-
 #: src/Modules/Security/TwoFactorAuthentication.php:293
 msgid "The code you entered is not valid. Please try again."
 msgstr "Koden du angav är inte giltig. Försök igen."

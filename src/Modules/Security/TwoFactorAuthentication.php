@@ -2,10 +2,8 @@
 
 namespace Bernskiold\WP\Experience\Modules\Security;
 
-use BaconQrCode\Renderer\Image\ImagickImageBackEnd;
-use BaconQrCode\Renderer\ImageRenderer;
-use BaconQrCode\Renderer\RendererStyle\RendererStyle;
-use BaconQrCode\Writer;
+use BaconQrCode\Common\ErrorCorrectionLevel;
+use BaconQrCode\Encoder\Encoder;
 use Bernskiold\WP\Experience\Plugin;
 use Bernskiold\WP\Experience\Core\Hookable;
 use PragmaRX\Google2FA\Google2FA;
@@ -36,11 +34,6 @@ class TwoFactorAuthentication implements Hookable {
 	}
 
 	public static function hooks(): void {
-
-        if (!extension_loaded('imagick')){
-            add_action('admin_notices', [self::class, 'admin_notice_no_imagick']);
-            return;
-        }
 		// User profile section.
 		add_action( 'admin_enqueue_scripts', [ self::class, 'enqueue_profile_assets' ] );
 		add_action( 'show_user_profile', [ self::class, 'user_profile_section_content' ] );
@@ -61,14 +54,6 @@ class TwoFactorAuthentication implements Hookable {
 		add_action( 'login_form_load_backup_codes', [ self::class, 'load_backup_codes_form' ] );
 		add_filter( 'wp_login_errors', [ self::class, 'add_session_expired_error' ] );
 	}
-
-    public static function admin_notice_no_imagick(): void {
-        ?>
-        <div class="notice notice-error">
-            <p><?php _e( 'The Two Factor Authentication module requires the Imagick PHP extension to be installed.', 'bm-wp-experience' ); ?></p>
-        </div>
-        <?php
-    }
 
 	/**
 	 * Register the two-factor setup script and the shared stylesheet.
@@ -165,17 +150,29 @@ class TwoFactorAuthentication implements Hookable {
 		return $secret;
 	}
 
-	public function generate_qr_code_image( \WP_User $user, bool $data_prefix = true ): string {
-		$url    = $this->generate_qr_code_url( $user );
-		$writer = new Writer( new ImageRenderer( new RendererStyle( 400 ), new ImagickImageBackEnd() ) );
+	/**
+	 * The QR code as an SVG data URI.
+	 *
+	 * Drawn here because the library's own renderers need Imagick or XMLWriter.
+	 * Two-factor must not depend on extensions that a server can lack.
+	 */
+	public function generate_qr_code_image( \WP_User $user ): string {
+		$matrix = Encoder::encode( $this->generate_qr_code_url( $user ), ErrorCorrectionLevel::L() )->getMatrix();
+		$path   = '';
 
-		$base64 = base64_encode( $writer->writeString( $url ) );
-
-		if ( $data_prefix ) {
-			return "data:image/png;base64, $base64";
+		for ( $y = 0; $y < $matrix->getHeight(); $y++ ) {
+			for ( $x = 0; $x < $matrix->getWidth(); $x++ ) {
+				if ( 1 === $matrix->get( $x, $y ) ) {
+					$path .= "M{$x} {$y}h1v1h-1z";
+				}
+			}
 		}
 
-		return $base64;
+		// Scanners need an empty margin of four modules around the code.
+		$size = $matrix->getWidth() + 8;
+		$svg  = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="-4 -4 ' . $size . ' ' . $size . '" shape-rendering="crispEdges"><path fill="#fff" d="M-4-4h' . $size . 'v' . $size . 'h-' . $size . 'z"/><path d="' . $path . '"/></svg>';
+
+		return 'data:image/svg+xml;base64,' . base64_encode( $svg );
 	}
 
 	public static function the_qr_code_image( array $classes = [], ?int $user_id = null ): void {
@@ -829,6 +826,14 @@ class TwoFactorAuthentication implements Hookable {
 
 	protected static function is_required_for_website(): bool {
 		return defined( 'BM_WP_REQUIRE_TWO_FACTOR' ) && BM_WP_REQUIRE_TWO_FACTOR === true;
+	}
+
+	/**
+	 * Whether a password alone is not enough for this user, because two-factor
+	 * is on, or is required and not set up yet.
+	 */
+	public static function needs_second_step( int $user_id ): bool {
+		return self::has_user_two_factor( $user_id ) || self::is_required_for_user( $user_id );
 	}
 
 	protected static function is_required_for_user( ?int $user_id = null ): bool {

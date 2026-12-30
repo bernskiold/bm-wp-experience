@@ -17,6 +17,11 @@ All notable changes to this project will be documented in this file. This projec
 * Tested up to WordPress 7.2.
 * Removed the "Howdy" admin bar tweak. Core's account item always replaced it, and WordPress 7.2 drops "Howdy" from the admin bar itself.
 
+### Fixed
+
+* **Security:** Two-factor authentication no longer turns off on servers without the Imagick PHP extension. On those servers, users with two-factor could sign in with only their password. The QR code is now an SVG image, which needs no PHP extension.
+* **Security:** When `BM_WP_REQUIRE_TWO_FACTOR` is on, users who must have two-factor but have not set it up can no longer sign in to the REST API with their account password. They need an Application Password.
+
 ### Development
 
 * Tests also run on PHP 8.6 against the latest WordPress.
