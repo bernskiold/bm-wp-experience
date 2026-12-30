@@ -875,3 +875,35 @@ msgstr ""
 #: src/Modules/Health_Checks/Security/Tarpit_Robots_Check.php
 msgid "Tarpit Rules in robots.txt"
 msgstr ""
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "Could not check whether PHP files in the uploads folder can run."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "The site could not create or open a test file in the uploads folder."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "PHP files in the uploads folder cannot run."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "If an attacker manages to upload a PHP file, the server does not run it."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "PHP files in the uploads folder can run."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "An attacker who manages to upload a PHP file can take over the site. On Apache and LiteSpeed, this plugin adds a rule to the .htaccess file in the uploads folder once a day. Check that the file can be written, and that the server reads .htaccess files."
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "On nginx, add this rule to the server configuration, above the rule that runs PHP files:"
+msgstr ""
+
+#: src/Modules/Health_Checks/Security/Upload_Lock_Check.php
+msgid "PHP Files in the Uploads Folder"
+msgstr ""

@@ -119,6 +119,7 @@ The SearchWP integration automatically runs if SearchWP is active.
 - Default to disabling the core file editor from admin.
 - Adds common-sense default HTTP headers to .htaccess on install.
 - Adds rule to .htaccess to disable XMLRPC.
+- Stop the server from running PHP files in the uploads folder, with a rule in the .htaccess file of that folder. The rule is added within a day of an update, and comes back if someone removes it. On nginx, Site Health shows the rule to add to the server configuration.
 
 ### Seriously Simple Podcasting
 
@@ -128,6 +129,7 @@ The SearchWP integration automatically runs if SearchWP is active.
 
 - If the site has its own `robots.txt` file, check that it has the rules for the [tarpit](#setting-up-the-tarpit).
 - Check that `wp-config.php` is secured properly.
+- Check that the server does not run PHP files in the uploads folder. The check creates a harmless PHP file there, opens it, and deletes it.
 - If an `.env` file exists in the public directory, check that it is secured.
 - Check that our Company Cloud configuration files in `config/` are secured if it is placed in the web root.
 
@@ -279,7 +281,8 @@ two-factor authentication.
 
 `bm_wpexp_weak_passwords` - Customize the array of passwords that are always considered weak.
 `bm_wpexp_roles_requiring_two_factor` - Customize the array of roles which are required to have two-factor authentication enabled.
-`bm_wpexp_modify_htaccess_on_install` - Return false to stop the .htaccess file from being modified on install.
+`bm_wpexp_modify_htaccess_on_install` - Return false to stop the .htaccess files from being modified, on install and later in the uploads folder.
+`bm_wpexp_block_php_in_uploads` - Return false to let PHP files in the uploads folder run. The rule is then removed within a day.
 
 ### Seriously Simple Podcasting
 
