@@ -2,6 +2,52 @@
 
 All notable changes to this project will be documented in this file. This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 4.1.0 - 2026-12-30
+
+**Read this before you update.** Several protections are on by default, and some need a step from you.
+
+### Before you update
+
+* **Sites behind Cloudflare or another proxy:** check that WordPress sees the visitor's IP address. Otherwise one attacker can pause sign-ins for everyone. See "Limits for failed sign-ins" in the README.
+* **Integrations that use the REST API:** if `BM_WP_REQUIRE_TWO_FACTOR` is on, give them an Application Password. The account password no longer works for users who must have two-factor.
+* **Sites that open PHP files in the uploads folder:** the server now refuses these files. Turn the upload lock off for such a site.
+* **Deploys, on sites with Telemetry:** add `wp eval 'do_action( "bm_wpexp_files_deployed" );'` to the end of the deploy script. Otherwise the file check can report your own changes.
+* **Access review recipients:** the e-mail now shows who lacks two-factor. Check who receives it.
+
+### After you update
+
+* **nginx:** add the rule that Site Health shows to the server configuration. The upload lock does not work without it.
+* **Better Stack:** add the three alerts under "File changes" in the README.
+* **Page cache:** clear it, so that the hidden links of the tarpit appear.
+
+### Added
+
+* Send security events (sign-ins, credentials, users and roles, updates, plugins and themes, key settings, exports and failed mail) to Better Stack, with a heartbeat every five minutes. Off until `BM_WP_BETTER_STACK_SOURCE_TOKEN` and `BM_WP_BETTER_STACK_INGESTING_HOST` are defined. See "Setting up Telemetry" in the README.
+* Tarpit: traps for AI agents that look for weak points in the site, like our laravel-tarpit package. Reports their IP address to Better Stack, and optionally by e-mail or to the PHP error log. On by default; turn it off by setting `BM_WP_ENABLE_TARPIT` to `false`. See "Setting up the Tarpit" in the README.
+* File changes: once a day, sites with Telemetry look for code files that changed outside of an update, and report them to Better Stack. Deploys that change files need an extra step. See "File changes" in the README.
+* The Oh Dear application health endpoint is back, and reports whether those events still reach Better Stack. Off until `BM_WP_OH_DEAR_SECRET` is defined. See "Setting up Monitoring" in the README.
+* Quarterly access review: e-mails a list of everyone with admin panel access, grouped by role, on the first day of each quarter. Shows the last sign-in, the two-factor status and the application passwords of each user. Off by default; turn it on and set the recipients under Settings → General.
+* Limits for failed sign-ins: 5 failures for an account, or 20 from one IP address, pause password sign-ins from that address for 15 minutes. Behind a proxy, first check that Site Health finds the visitor's IP address. Customize with the `bm_wpexp_login_max_attempts` and `bm_wpexp_login_pause_duration` filters.
+* Upload lock: the server no longer runs PHP files in the uploads folder. Works on Apache and LiteSpeed; on nginx, Site Health shows the rule to add. Turn it off with `add_filter( 'bm_wpexp_block_php_in_uploads', '__return_false' );`.
+* Disable the `/random/` content redirect added in WordPress 7.2 by default, so visitors can't land on random posts of any public post type. Re-enable with `add_filter( 'bm_wpexp_enable_random_content_redirect', '__return_true' );`, then flush the rewrite rules. Has no effect before WordPress 7.2.
+
+### Changed
+
+* Tested up to WordPress 7.2.
+* Removed the "Howdy" admin bar tweak. Core's account item always replaced it, and WordPress 7.2 drops "Howdy" from the admin bar itself.
+
+### Fixed
+
+* **Security:** Two-factor authentication no longer turns off on servers without the Imagick PHP extension. On those servers, users with two-factor could sign in with only their password. The QR code is now an SVG image, which needs no PHP extension.
+* **Security:** When `BM_WP_REQUIRE_TWO_FACTOR` is on, users who must have two-factor but have not set it up can no longer sign in to the REST API with their account password. They need an Application Password.
+
+### Development
+
+* Tests also run on PHP 8.6 against the latest WordPress.
+* `bin/install-wp-tests.sh` takes the test library from wordpress-develop for pre-releases, and for releases that wp-phpunit has no package for yet.
+
+**Full Changelog**: https://github.com/bernskiold/bm-wp-experience/compare/4.0.1...4.1.0
+
 ## 4.0.1 - 2026-12-14
 
 ### What's Changed
