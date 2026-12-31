@@ -984,3 +984,137 @@ msgstr ""
 #: views/emails/access-review.php
 msgid "Sign-in"
 msgstr ""
+
+#: src/Modules/Security/Passkeys.php
+msgid "Passkey"
+msgstr ""
+
+#: src/Modules/Security/Passkeys.php
+msgid "<strong>Error:</strong> The passkey could not be verified. Please try again, or log in with your password."
+msgstr ""
+
+#: views/admin/passkeys.php
+msgid "Remove this passkey? It can then no longer be used to log in."
+msgstr ""
+
+#: views/admin/passkeys.php
+msgid "Passkeys"
+msgstr ""
+
+#: views/admin/passkeys.php
+msgid "Log in with your fingerprint, face or device PIN instead of your password and two-factor code."
+msgstr ""
+
+#: views/admin/passkeys.php
+msgid "That did not work. Reload the page and try again."
+msgstr ""
+
+#: views/admin/passkeys.php
+msgid "This device already has a passkey for your account."
+msgstr ""
+
+#: views/admin/passkeys.php
+msgid "Saved Passkeys"
+msgstr ""
+
+#: views/admin/passkeys.php
+msgid "Name"
+msgstr ""
+
+#: views/admin/passkeys.php
+msgid "Added"
+msgstr ""
+
+#: views/admin/passkeys.php
+msgid "Last used"
+msgstr ""
+
+#: views/admin/passkeys.php
+msgid "Actions"
+msgstr ""
+
+#. translators: 1. Domain name
+#: views/admin/passkeys.php
+#, php-format
+msgid "Only works on %s"
+msgstr ""
+
+#: views/admin/passkeys.php
+msgid "Never"
+msgstr ""
+
+#. translators: 1. Name of the passkey
+#: views/admin/passkeys.php
+#, php-format
+msgid "Remove %s"
+msgstr ""
+
+#: views/admin/passkeys.php
+msgid "Remove"
+msgstr ""
+
+#: views/admin/passkeys.php
+msgid "New Passkey Name"
+msgstr ""
+
+#: views/admin/passkeys.php
+msgid "For example: Work laptop"
+msgstr ""
+
+#: views/admin/passkeys.php
+msgid "Add Passkey"
+msgstr ""
+
+#: views/public/passkey-login.php
+msgid "Log in with a passkey"
+msgstr ""
+
+#: views/public/passkey-login.php
+msgid "The passkey did not work. Please try again."
+msgstr ""
+
+#: views/emails/access-review.php
+msgid "Passkeys:"
+msgstr ""
+
+#: views/public/2fa-login.php
+msgid "Use your passkey to finish logging in."
+msgstr ""
+
+#: views/public/2fa-login.php
+msgid "This browser does not support passkeys. Use a backup code instead."
+msgstr ""
+
+#. translators: 1. Domain names
+#: views/public/2fa-login.php
+#, php-format
+msgid "Your passkey does not work here. Log in on %s instead, or use a backup code."
+msgstr ""
+
+#: views/admin/passkeys.php
+msgid "With a passkey, your password alone is no longer enough to log in."
+msgstr ""
+
+#: views/admin/passkeys.php views/public/2fa-activation.php
+msgid "Save these backup codes in a safe place. If you lose your passkey, you need one of them to log in. You will not see them again."
+msgstr ""
+
+#: views/admin/passkeys.php views/public/2fa-activation.php
+msgid "I Have Saved the Codes"
+msgstr ""
+
+#: views/public/2fa-activation.php
+msgid "The easiest way is a passkey. You then log in with your fingerprint, face or device PIN."
+msgstr ""
+
+#: views/public/2fa-activation.php
+msgid "That did not work. Please try again, or use an authenticator app."
+msgstr ""
+
+#: views/public/2fa-activation.php
+msgid "Set Up a Passkey"
+msgstr ""
+
+#: views/public/2fa-activation.php
+msgid "Or use an authenticator app"
+msgstr ""

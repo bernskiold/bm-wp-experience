@@ -10,6 +10,7 @@
 
 namespace Bernskiold\WP\Experience\Modules;
 
+use Bernskiold\WP\Experience\Modules\Security\Passkeys;
 use Bernskiold\WP\Experience\Modules\Security\TwoFactorAuthentication;
 use Plugin_Upgrader;
 use Theme_Upgrader;
@@ -73,6 +74,8 @@ class Telemetry extends Module {
 		add_action( 'wp_create_application_password', [ self::class, 'log_application_password' ], 10, 2 );
 		add_action( 'wp_delete_application_password', [ self::class, 'log_deleted_application_password' ], 10, 2 );
 		add_action( 'bm_wpexp_two_factor_status_changed', [ self::class, 'log_two_factor_status' ], 10, 2 );
+		add_action( 'bm_wpexp_passkey_added', [ self::class, 'log_new_passkey' ], 10, 2 );
+		add_action( 'bm_wpexp_passkey_removed', [ self::class, 'log_removed_passkey' ], 10, 2 );
 		add_action( 'retrieve_password', [ self::class, 'log_password_reset_request' ] );
 		add_action( 'wp_set_password', [ self::class, 'log_changed_password' ], 10, 3 );
 
@@ -144,9 +147,12 @@ class Telemetry extends Module {
 	// ---------------------------------------------------------------------
 
 	public static function log_login( string $username, WP_User $user ): void {
-		self::record( 'auth.login', "{$user->user_login} logged in", [
+		$passkey = Passkeys::has_signed_in( $user->ID );
+
+		self::record( 'auth.login', "{$user->user_login} logged in" . ( $passkey ? ' with a passkey' : '' ), [
 			'target_user' => self::describe_user( $user ),
-			'two_factor'  => false,
+			'two_factor'  => $passkey,
+			'passkey'     => $passkey,
 		] );
 	}
 
@@ -156,6 +162,7 @@ class Telemetry extends Module {
 		self::record( 'auth.login', "{$user['login']} logged in", [
 			'target_user' => $user,
 			'two_factor'  => true,
+			'passkey'     => false,
 		] );
 	}
 
@@ -231,6 +238,24 @@ class Telemetry extends Module {
 		$status = $enabled ? 'enabled' : 'disabled';
 
 		self::record( "auth.two_factor_{$status}", "Two-factor {$status} for {$user['login']}", [ 'target_user' => $user ], $enabled ? 'info' : 'warning' );
+	}
+
+	public static function log_new_passkey( int $user_id, string $name ): void {
+		$user = self::describe_user( get_userdata( $user_id ) );
+
+		self::record( 'auth.passkey_added', "New passkey for {$user['login']}", [
+			'target_user' => $user,
+			'name'        => $name,
+		], 'warning' );
+	}
+
+	public static function log_removed_passkey( int $user_id, string $name ): void {
+		$user = self::describe_user( get_userdata( $user_id ) );
+
+		self::record( 'auth.passkey_removed', "Passkey removed for {$user['login']}", [
+			'target_user' => $user,
+			'name'        => $name,
+		] );
 	}
 
 	public static function log_password_reset_request( string $username ): void {

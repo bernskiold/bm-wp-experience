@@ -2,6 +2,7 @@
 
 namespace Bernskiold\WP\Experience;
 
+use Bernskiold\WP\Experience\Modules\Security\Passkeys;
 use Bernskiold\WP\Experience\Modules\Security\TwoFactorAuthentication;
 use Bernskiold\WP\Experience\Core\BasePlugin;
 
@@ -15,6 +16,7 @@ class Plugin extends BasePlugin {
 	protected static array $boot = [
 		Admin\Admin_Bar::class, // Boots publicly because it is loaded in public views too.
 		TwoFactorAuthentication::class,
+		Passkeys::class,
 		Rest\OhDear_Application_Health::class,
 	];
 

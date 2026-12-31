@@ -7,3 +7,5 @@
 /CHANGELOG.md
 /phpstan.neon
 /.php-cs-fixer.dist.php
+# A demo server that should not be reachable on a site.
+/vendor/lbuchs/webauthn/_test

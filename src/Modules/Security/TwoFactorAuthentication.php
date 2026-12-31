@@ -398,7 +398,7 @@ class TwoFactorAuthentication implements Hookable {
 	 *
 	 * @return array{0: int, 1: ?string}|null User ID and session token, or null if not allowed.
 	 */
-	protected static function resolve_setup_request( string $action ): ?array {
+	public static function resolve_setup_request( string $action ): ?array {
 		$nonce = sanitize_text_field( wp_unslash( (string) ( $_REQUEST['nonce'] ?? '' ) ) );
 
 		if ( is_user_logged_in() ) {
@@ -428,8 +428,8 @@ class TwoFactorAuthentication implements Hookable {
 
 		$user_id = (int) $session['user_id'];
 
-		// The forced setup is only for users who have not enabled 2FA yet.
-		if ( self::has_user_two_factor( $user_id ) ) {
+		// The forced setup is only for users without a second step.
+		if ( self::has_second_step( $user_id ) ) {
 			return null;
 		}
 
@@ -522,11 +522,31 @@ class TwoFactorAuthentication implements Hookable {
 
 		self::set_user_two_factor_enabled( false, $user_id );
 		self::set_secret_for_user( $user_id, '' );
-		delete_user_meta( $user_id, self::RECOVERY_CODES_META_KEY );
+		self::delete_unused_recovery_codes( $user_id );
 
 		wp_send_json_success();
 	}
 
+	/**
+	 * Delete the recovery codes, unless two-factor or a passkey needs them.
+	 */
+	public static function delete_unused_recovery_codes( int $user_id ): void {
+		if ( ! self::has_user_two_factor( $user_id ) && ! Passkeys::get_passkeys( $user_id ) ) {
+			delete_user_meta( $user_id, self::RECOVERY_CODES_META_KEY );
+		}
+	}
+
+	/**
+	 * Whether the user has set up a second step after the password: an
+	 * authenticator app, a passkey or both.
+	 */
+	public static function has_second_step( int $user_id ): bool {
+		return self::has_user_two_factor( $user_id ) || Passkeys::has_passkey( $user_id );
+	}
+
+	/**
+	 * Whether the user has set up an authenticator app.
+	 */
 	public static function has_user_two_factor( ?int $user_id = null ): bool {
 		return (bool) get_user_meta( self::maybe_get_current_user_id( $user_id ), self::TWO_FACTOR_STATUS_META_KEY, true );
 	}
@@ -595,8 +615,13 @@ class TwoFactorAuthentication implements Hookable {
 	}
 
 	public static function handle_2fa_check_on_login( string $username, \WP_User $user ): void {
-		// We're alright if the user already has 2FA enabled.
-		if ( self::has_user_two_factor( $user->ID ) ) {
+		// A passkey is two factors on its own.
+		if ( Passkeys::has_signed_in( $user->ID ) ) {
+			return;
+		}
+
+		// We're alright if the user already has a second step.
+		if ( self::has_second_step( $user->ID ) ) {
 			return;
 		}
 
@@ -616,8 +641,8 @@ class TwoFactorAuthentication implements Hookable {
 	}
 
 	public static function handle_login( string $username, \WP_User $user ): void {
-		// No need to handle if user doesn't have 2FA activated.
-		if ( ! self::has_user_two_factor( $user->ID ) ) {
+		// No need to handle if user doesn't have a second step, or used a passkey.
+		if ( ! self::has_second_step( $user->ID ) || Passkeys::has_signed_in( $user->ID ) ) {
 			return;
 		}
 
@@ -690,7 +715,10 @@ class TwoFactorAuthentication implements Hookable {
 
 		$user_id = (int) $session['user_id'];
 		$code    = sanitize_text_field( wp_unslash( (string) ( $_POST['two_factor_token'] ?? '' ) ) );
-		$result  = self::attempt( $user_id, static fn( int $id ) => self::validate_code( $code, $id ) );
+
+		// The secret exists before two-factor is on. Until then, anyone with
+		// the password could have seen it in the forced setup.
+		$result = self::attempt( $user_id, static fn( int $id ) => self::has_user_two_factor( $id ) && self::validate_code( $code, $id ) );
 
 		if ( 'valid' === $result ) {
 			self::complete_login( $token, $session );
@@ -829,11 +857,11 @@ class TwoFactorAuthentication implements Hookable {
 	}
 
 	/**
-	 * Whether a password alone is not enough for this user, because two-factor
-	 * is on, or is required and not set up yet.
+	 * Whether a password alone is not enough for this user, because there is a
+	 * second step, or one is required and not set up yet.
 	 */
 	public static function needs_second_step( int $user_id ): bool {
-		return self::has_user_two_factor( $user_id ) || self::is_required_for_user( $user_id );
+		return self::has_second_step( $user_id ) || self::is_required_for_user( $user_id );
 	}
 
 	protected static function is_required_for_user( ?int $user_id = null ): bool {

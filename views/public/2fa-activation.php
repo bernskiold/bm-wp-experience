@@ -1,5 +1,6 @@
 <?php
 
+use Bernskiold\WP\Experience\Modules\Security\Passkeys;
 use Bernskiold\WP\Experience\Modules\Security\TwoFactorAuthentication;
 
 ?>
@@ -8,20 +9,35 @@ use Bernskiold\WP\Experience\Modules\Security\TwoFactorAuthentication;
 	name="2fa_activation"
 	id="loginform"
 	data-bmwp-two-factor
+	data-bmwp-passkeys
 	data-ajax-url="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>"
 	data-session="<?php echo esc_attr( $session ); ?>"
+	data-nonce="<?php echo esc_attr( wp_create_nonce( TwoFactorAuthentication::nonce_action( 'passkey' ) ) ); ?>"
 	data-nonce-validate="<?php echo esc_attr( wp_create_nonce( TwoFactorAuthentication::nonce_action( 'validate' ) ) ); ?>"
 	data-nonce-activate="<?php echo esc_attr( wp_create_nonce( TwoFactorAuthentication::nonce_action( 'activate' ) ) ); ?>"
 	action="<?php echo esc_url( add_query_arg( 'action', '2fa_activation',
 	wp_login_url() ) ); ?>" method="post">
-	<div class="two-factor-step" data-step="1">
+	<div class="two-factor-step" data-passkey-codes hidden>
+		<p><?php esc_html_e( 'Save these backup codes in a safe place. If you lose your passkey, you need one of them to log in. You will not see them again.', 'bm-wp-experience' ); ?></p>
+		<p class="two-factor-recovery-codes" data-passkey-codes-list></p>
+		<button type="button" class="button button-primary" data-passkey-done><?php esc_html_e( 'I Have Saved the Codes', 'bm-wp-experience' ); ?></button>
+	</div>
+	<div class="two-factor-step" data-step="1" data-passkey-setup>
 		<h3><?php esc_html_e( 'Activate Two-Factor Authentication', 'bm-wp-experience' ); ?></h3>
 		<p><?php esc_html_e( 'You are required to activate two-factor authentication for your account to strengthen security.', 'bm-wp-experience' ); ?></p>
+		<?php if ( Passkeys::is_available() ) : ?>
+			<div class="two-factor-passkey-option" data-passkey-supported hidden>
+				<p><?php esc_html_e( 'The easiest way is a passkey. You then log in with your fingerprint, face or device PIN.', 'bm-wp-experience' ); ?></p>
+				<p class="passkey-login-error" role="alert" data-passkey-error="failed" hidden><?php esc_html_e( 'That did not work. Please try again, or use an authenticator app.', 'bm-wp-experience' ); ?></p>
+				<button type="button" class="button button-primary button-large" data-passkey-add><?php esc_html_e( 'Set Up a Passkey', 'bm-wp-experience' ); ?></button>
+				<h3><?php esc_html_e( 'Or use an authenticator app', 'bm-wp-experience' ); ?></h3>
+			</div>
+		<?php endif; ?>
 		<p><?php _e( 'We recommend using an application such as
 				<a href="https://1password.com" target="_blank">1Password</a> that lets you both store passwords securely, as well two factor codes.', 'bm-wp-experience' ); ?></p>
 		<p><?php _e( 'You can also use a dedicated app such as <a href="https://authy.com" target="_blank">Authy</a> if you don\'t want a full password manager.',
 				'bm-wp-experience' ); ?></p>
-		<button type="button" class="two-factor-step-button button button-primary" data-two-factor-action="next"><?php esc_html_e( 'Get Started', 'bm-wp-experience' ); ?></button>
+		<button type="button" class="two-factor-step-button button <?php echo Passkeys::is_available() ? 'button-large two-factor-secondary-option' : 'button-primary'; ?>" data-two-factor-action="next"><?php esc_html_e( 'Get Started', 'bm-wp-experience' ); ?></button>
 	</div>
 	<div class="two-factor-step" data-step="2" hidden>
 		<p><?php esc_html_e( 'Please scan the QR code below with your authenticator application . ', 'bm-wp-experience' ); ?></p>

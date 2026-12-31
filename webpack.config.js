@@ -27,6 +27,7 @@ const stylesheets = [
 
 const scripts = [
 	'admin-customize-support',
+	'passkeys',
 	'plugins-deactivation-warning',
 	'two-factor',
 ];

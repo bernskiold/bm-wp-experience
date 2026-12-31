@@ -21,7 +21,7 @@ For almost every feature there is a filter, constant or action allowing you to c
 ### Access Review
 
 - E-mail a list of everyone with admin panel access, grouped by role, on the first day of each quarter. Turn it on and set the recipients under Settings → General. Only sent from production environments.
-- For each user, the list shows the last sign-in, whether two-factor authentication is on, and the application passwords with their last use. The plugin records sign-ins from the moment it is updated, also while the review is off.
+- For each user, the list shows the last sign-in, whether two-factor authentication is on, the number of passkeys, and the application passwords with their last use. The plugin records sign-ins from the moment it is updated, also while the review is off.
 
 ### Admin & Admin Bar
 
@@ -116,6 +116,7 @@ The SearchWP integration automatically runs if SearchWP is active.
 
 - Add two-factor authentication support.
 - Ability to force two-factor authentication for the website.
+- Let users log in with a passkey instead of a password and a two-factor code. See [Passkeys](#passkeys).
 - Force non-local environments to use strong passwords.
 - Prevent users from using explicitly defined weak passwords.
 - Pause password sign-ins for 15 minutes after 5 failures for an account, or 20 from one IP address. See [Limits for failed sign-ins](#limits-for-failed-sign-ins).
@@ -285,10 +286,34 @@ two-factor authentication.
 
 `bm_wpexp_weak_passwords` - Customize the array of passwords that are always considered weak.
 `bm_wpexp_roles_requiring_two_factor` - Customize the array of roles which are required to have two-factor authentication enabled.
+`bm_wpexp_passkey_domain` - Customize the domain that passkeys belong to. See [Passkeys](#passkeys).
 `bm_wpexp_login_max_attempts` - Customize how many failed sign-ins are allowed before a pause. The second argument is `account` or `ip`. Return `0` to turn that limit off.
 `bm_wpexp_login_pause_duration` - Customize the length of the pause, in seconds. Defaults to 15 minutes.
 `bm_wpexp_modify_htaccess_on_install` - Return false to stop the .htaccess files from being modified, on install and later in the uploads folder.
 `bm_wpexp_block_php_in_uploads` - Return false to let PHP files in the uploads folder run. The rule is then removed within a day.
+
+#### Passkeys
+
+Users add passkeys on their profile, and then use "Log in with a passkey" on the login page. The device asks for a fingerprint, face or PIN, so a passkey replaces both the password and the
+two-factor code. This also applies when `BM_WP_REQUIRE_TWO_FACTOR` is on.
+
+- Passkeys need HTTPS. On other sites, except on `localhost`, the feature is hidden.
+- With a passkey, the password alone is no longer enough. After the password, the user needs the passkey, a two-factor code or a backup code. The REST API then needs an Application Password.
+- The first passkey comes with backup codes, unless the user already has them.
+- When `BM_WP_REQUIRE_TWO_FACTOR` is on, users can set up a passkey or an authenticator app at login.
+- Only the user can add a passkey to an account. Administrators can remove passkeys on the page of the user.
+- A password reset does not remove passkeys. If someone else has had access to an account, remove the passkeys too.
+- Passkeys only work on the domain where they were added. After a change of domain, the site no longer asks for the old ones, and users add new ones. The same applies to a staging copy on another domain.
+- On a network, a passkey from one site also protects the password on the others. There, the user needs a two-factor code or a backup code.
+- Do not build `WP_HOME` or `WP_SITEURL` from the address in the request, such as `$_SERVER['HTTP_HOST']`. Otherwise an attacker who knows a password can pretend that the domain has changed, and skip the passkey.
+
+On a network with subdomains, let one passkey work on all sites. Passkeys that users added before then stop working:
+
+```php
+add_filter( 'bm_wpexp_passkey_domain', fn() => 'example.com' );
+```
+
+Only do this if you trust all sites on the domain.
 
 #### Limits for failed sign-ins
 
@@ -445,7 +470,7 @@ Only production sites send events. Set `BM_WP_TELEMETRY_OUTSIDE_PRODUCTION` to `
 | Area | Events |
 | --- | --- |
 | Sign-ins | `auth.login`, `auth.login_failed`, `auth.two_factor_failed`, `auth.password_reset_requested` |
-| Credentials | `auth.password_changed`, `auth.two_factor_enabled`, `auth.two_factor_disabled`, `auth.application_password_created`, `auth.application_password_deleted` |
+| Credentials | `auth.password_changed`, `auth.two_factor_enabled`, `auth.two_factor_disabled`, `auth.passkey_added`, `auth.passkey_removed`, `auth.application_password_created`, `auth.application_password_deleted` |
 | Users | `user.created`, `user.deleted`, `user.removed_from_site`, `user.email_changed`, `user.role_changed`, `user.super_admin_granted`, `user.super_admin_revoked` |
 | Roles | `role.permissions_changed` |
 | Plugins | `plugin.installed`, `plugin.updated`, `plugin.activated`, `plugin.deactivated`, `plugin.deleted` |

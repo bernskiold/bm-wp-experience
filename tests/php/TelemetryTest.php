@@ -142,6 +142,7 @@ class TelemetryTest extends TestCase {
 	public function test_two_factor_logins_and_wrong_codes_are_sent(): void {
 		$secret = TwoFactorAuthentication::get_or_generate_secret_for_user( $this->user_id );
 		$code   = ( new Google2FA() )->getCurrentOtp( $secret );
+		update_user_meta( $this->user_id, 'bmwp_two_factor_enabled', true );
 
 		$this->submit_two_factor_code( '000000' === $code ? '111111' : '000000' );
 		$this->submit_two_factor_code( $code );
