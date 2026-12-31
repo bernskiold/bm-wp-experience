@@ -1,13 +1,14 @@
 /**
- * Two-factor authentication.
+ * Two-factor authentication and passkeys.
  *
- * Shared by the profile settings (views/admin/two-factor.php) and the login
- * screen views (views/public/2fa-*.php).
+ * Shared by the profile settings (views/admin/two-factor.php and passkeys.php)
+ * and the login screen views (views/public/2fa-*.php and passkey-login.php).
  */
 
 // Elements toggled by assets/scripts/src/two-factor.js use the `hidden`
 // attribute; make sure no core display rule (e.g. `.notice.inline`) wins.
-[data-bmwp-two-factor] [hidden] {
+[data-bmwp-two-factor] [hidden],
+[data-bmwp-passkeys] [hidden] {
 	display: none !important;
 }
 
@@ -55,8 +56,65 @@
 	margin-bottom: 1em;
 }
 
-#login form.two-factor-validation-form > p:first-child {
+#login form.two-factor-validation-form > p:first-of-type {
 	margin-bottom: 0.75rem;
+}
+
+// WordPress resets the padding, and its styles can load after these.
+#login .passkey-login {
+	clear: both;
+	padding-top: 1rem;
+}
+
+#login .passkey-login .button {
+	float: none;
+	width: 100%;
+}
+
+#login form .passkey-login-error {
+	margin-top: 0.75rem;
+}
+
+// A form, but it should look like the "Lost your password?" link.
+#login form.two-factor-backup-code-action {
+	margin: 24px 0 0;
+	padding: 0 24px;
+	background: none;
+	border: 0;
+	box-shadow: none;
+
+	.button-link {
+		color: #50575e;
+		font-size: 13px;
+	}
+
+	.button-link:hover {
+		color: var(--wp-admin-theme-color-darker-20);
+	}
+}
+
+.two-factor-passkey-option h3 {
+	margin-top: 1.5rem;
+}
+
+#login .two-factor-secondary-option,
+#login .two-factor-passkey-option .button {
+	float: none;
+	width: 100%;
+}
+
+.passkeys-codes {
+	max-width: 40rem;
+}
+
+.passkeys-list {
+	max-width: 40rem;
+}
+
+.passkeys-list th,
+.passkeys-list td {
+	padding: 0.5rem 0.75rem;
+	width: auto;
 }
 
 // Shared.
@@ -79,7 +137,8 @@
 	margin: 1rem auto;
 }
 
-.two-factor-recovery-codes {
+.two-factor-recovery-codes,
+#login .two-factor-recovery-codes {
 	background-color: #f9f9f9;
 	padding: 1rem;
 	font-family: monospace;

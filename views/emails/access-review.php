@@ -7,6 +7,7 @@
  */
 
 use Bernskiold\WP\Experience\Modules\Access_Review;
+use Bernskiold\WP\Experience\Modules\Security\Passkeys;
 use Bernskiold\WP\Experience\Modules\Security\TwoFactorAuthentication;
 
 defined( 'ABSPATH' ) || exit;
@@ -59,7 +60,8 @@ $bm_notes = [
 							</td>
 							<td style="<?php echo esc_attr( $bm_cell ); ?>">
 								<?php esc_html_e( 'Last sign-in:', 'bm-wp-experience' ); ?> <?php echo esc_html( Access_Review::describe_last_login( $bm_user ) ); ?><br>
-								<?php esc_html_e( 'Two-factor:', 'bm-wp-experience' ); ?> <?php echo TwoFactorAuthentication::has_user_two_factor( $bm_user->ID ) ? esc_html__( 'on', 'bm-wp-experience' ) : esc_html__( 'off', 'bm-wp-experience' ); ?>
+								<?php esc_html_e( 'Two-factor:', 'bm-wp-experience' ); ?> <?php echo TwoFactorAuthentication::has_second_step( $bm_user->ID ) ? esc_html__( 'on', 'bm-wp-experience' ) : esc_html__( 'off', 'bm-wp-experience' ); ?><br>
+								<?php esc_html_e( 'Passkeys:', 'bm-wp-experience' ); ?> <?php echo esc_html( number_format_i18n( count( Passkeys::get_passkeys( $bm_user->ID ) ) ) ); ?>
 								<?php foreach ( Access_Review::describe_application_passwords( $bm_user ) as $bm_password ) : ?>
 									<br><?php esc_html_e( 'Application password:', 'bm-wp-experience' ); ?> <?php echo esc_html( $bm_password ); ?>
 								<?php endforeach; ?>
