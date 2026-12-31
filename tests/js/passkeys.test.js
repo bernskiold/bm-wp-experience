@@ -39,6 +39,8 @@ const profile = `
 		<div data-passkey-setup>
 			<div data-passkey-supported hidden>
 				<input data-passkey-name value="Laptop" />
+				<input type="password" data-passkey-password value="secret" />
+				<p data-passkey-password-error hidden></p>
 				<button type="button" data-passkey-add></button>
 			</div>
 		</div>
@@ -170,6 +172,27 @@ describe( 'passkeys', () => {
 		expect(
 			root.querySelector( '[data-passkey-codes-list]' ).textContent
 		).toBe( '11111111 22222222' );
+	} );
+
+	it( 'shows why the password was refused, and opens no dialog', async () => {
+		const root = setUp( profile, '[data-bmwp-passkeys]', initSetup );
+		respond( {
+			success: false,
+			data: { password_error: 'The password is not correct.' },
+		} );
+
+		root.querySelector( '[data-passkey-add]' ).click();
+		await flush();
+
+		const { body } = window.fetch.mock.calls[ 0 ][ 1 ];
+		const error = root.querySelector( '[data-passkey-password-error]' );
+		expect( body.get( 'password' ) ).toBe( 'secret' );
+		expect( error.hidden ).toBe( false );
+		expect( error.textContent ).toBe( 'The password is not correct.' );
+		expect(
+			root.querySelector( '[data-passkey-error="failed"]' ).hidden
+		).toBe( true );
+		expect( credentials.create ).not.toHaveBeenCalled();
 	} );
 
 	it.each( [

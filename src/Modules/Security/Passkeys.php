@@ -3,6 +3,7 @@
 namespace Bernskiold\WP\Experience\Modules\Security;
 
 use Bernskiold\WP\Experience\Core\Hookable;
+use Bernskiold\WP\Experience\Modules\Login_Limits;
 use Bernskiold\WP\Experience\Plugin;
 use lbuchs\WebAuthn\WebAuthn;
 use Throwable;
@@ -59,6 +60,10 @@ class Passkeys implements Hookable {
 		add_action( 'wp_ajax_bmwp_passkey_delete', [ self::class, '_ajax_delete' ] );
 		add_action( 'wp_ajax_bmwp_passkey_login_options', [ self::class, '_ajax_login_options' ] );
 		add_action( 'wp_ajax_nopriv_bmwp_passkey_login_options', [ self::class, '_ajax_login_options' ] );
+
+		// Tell the user, who can then act if it was someone else.
+		add_action( 'bm_wpexp_passkey_added', static fn( int $user_id, string $name ) => self::send_mail( $user_id, $name, true ), 10, 2 );
+		add_action( 'bm_wpexp_passkey_removed', static fn( int $user_id, string $name ) => self::send_mail( $user_id, $name, false ), 10, 2 );
 
 		// Login form.
 		add_action( 'login_enqueue_scripts', [ self::class, 'enqueue_login_assets' ] );
@@ -313,11 +318,45 @@ class Passkeys implements Hookable {
 		return [ $user, $token ];
 	}
 
+	/**
+	 * Check the password of the user who adds a passkey. Wrong ones count as
+	 * failed sign-ins, so that nobody can guess without a limit.
+	 *
+	 * @return WP_User|WP_Error
+	 */
+	protected static function check_password( WP_User $user ) {
+		// Not unslashed: WordPress hashes passwords with the slashes it adds.
+		$password = is_string( $_POST['password'] ?? null ) ? trim( $_POST['password'] ) : '';
+		$error    = new WP_Error( 'bm_wpexp_wrong_password', __( 'The password is not correct.', 'bm-wp-experience' ) );
+
+		if ( '' === $password ) {
+			return $error;
+		}
+
+		$is_correct = wp_check_password( $password, $user->user_pass, $user->ID );
+
+		return Login_Limits::limit( $is_correct ? $user : $error, $user->user_login, $password );
+	}
+
+	/**
+	 * The challenge from here is also the proof that the password was right:
+	 * without one, _ajax_register() refuses the passkey.
+	 */
 	public static function _ajax_register_options(): void {
-		[ $user ] = self::check_register_request();
+		[ $user, $token ] = self::check_register_request();
 
 		if ( ! self::is_available() ) {
 			wp_send_json_error();
+		}
+
+		// An open session is not enough, because a passkey outlives it. The
+		// forced setup at login comes right after the password.
+		if ( null === $token ) {
+			$result = self::check_password( $user );
+
+			if ( is_wp_error( $result ) ) {
+				wp_send_json_error( [ 'password_error' => $result->get_error_message() ] );
+			}
 		}
 
 		// The device refuses to make a second passkey for the same account.
@@ -425,6 +464,65 @@ class Passkeys implements Hookable {
 		do_action( 'bm_wpexp_passkey_removed', $user_id, $passkey['name'] );
 
 		wp_send_json_success();
+	}
+
+	// ---------------------------------------------------------------------
+	// E-mails to the user.
+	// ---------------------------------------------------------------------
+
+	/**
+	 * @param bool $added Whether the passkey was added or removed.
+	 */
+	protected static function send_mail( int $user_id, string $name, bool $added ): void {
+		$user = get_userdata( $user_id );
+
+		if ( ! $user || ! $user->user_email ) {
+			return;
+		}
+
+		$switched = switch_to_user_locale( $user_id );
+
+		if ( $added ) {
+			/* translators: 1. Site Name */
+			$subject = __( '[%s] A passkey was added to your account', 'bm-wp-experience' );
+			$message = [
+				/* translators: 1. Name of the passkey */
+				sprintf( __( 'The passkey "%s" can now be used to log in to your account.', 'bm-wp-experience' ), $name ),
+				__( 'If you did not add it, remove it on your profile and change your password. A new password alone does not remove the passkey.', 'bm-wp-experience' ),
+			];
+		} else {
+			/* translators: 1. Site Name */
+			$subject = __( '[%s] A passkey was removed from your account', 'bm-wp-experience' );
+			$message = [
+				/* translators: 1. Name of the passkey */
+				sprintf( __( 'The passkey "%s" can no longer be used to log in to your account.', 'bm-wp-experience' ), $name ),
+				__( 'If neither you nor an administrator removed it, change your password.', 'bm-wp-experience' ),
+			];
+		}
+
+		array_push(
+			$message,
+			'',
+			/* translators: 1. URL of the profile */
+			sprintf( __( 'Your profile: %s', 'bm-wp-experience' ), get_edit_profile_url( $user_id ) ),
+			/* translators: 1. Username */
+			sprintf( __( 'Username: %s', 'bm-wp-experience' ), $user->user_login ),
+			/* translators: 1. Date and time */
+			sprintf( __( 'Time: %s', 'bm-wp-experience' ), wp_date( 'Y-m-d H:i:s T' ) )
+		);
+
+		// Only the user can add one. An administrator who removes it has an
+		// address that the user has no need for.
+		if ( $added ) {
+			/* translators: 1. IP address */
+			$message[] = sprintf( __( 'IP address: %s', 'bm-wp-experience' ), TwoFactorAuthentication::get_client_ip() );
+		}
+
+		wp_mail( $user->user_email, sprintf( $subject, wp_specialchars_decode( get_option( 'blogname' ), ENT_QUOTES ) ), implode( "\n", $message ) );
+
+		if ( $switched ) {
+			restore_previous_locale();
+		}
 	}
 
 	// ---------------------------------------------------------------------

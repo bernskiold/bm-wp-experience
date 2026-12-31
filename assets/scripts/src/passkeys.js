@@ -16,6 +16,8 @@
  * - `[data-passkey-codes]` replaces `[data-passkey-setup]` when there are
  *   backup codes to save.
  * - `[data-passkey-error="failed"|"exists"]` messages.
+ * - `[data-passkey-password]` (profile) is needed to add a passkey. The server
+ *   writes the message for `[data-passkey-password-error]`.
  */
 
 /**
@@ -54,7 +56,9 @@ async function getOptions( url, fields ) {
 	const { success, data } = await post( url, fields );
 
 	if ( ! success ) {
-		throw new Error( 'The server refused the request.' );
+		throw Object.assign( new Error( 'The server refused the request.' ), {
+			passwordError: data?.password_error,
+		} );
 	}
 
 	const options = { ...data, challenge: decode( data.challenge ) };
@@ -81,6 +85,7 @@ async function getOptions( url, fields ) {
  * @param {() => Promise}     action What to do.
  */
 async function run( root, button, action ) {
+	const passwordError = root.querySelector( '[data-passkey-password-error]' );
 	const showError = ( name ) =>
 		root.querySelectorAll( '[data-passkey-error]' ).forEach( ( error ) => {
 			error.hidden = error.dataset.passkeyError !== name;
@@ -89,11 +94,19 @@ async function run( root, button, action ) {
 	showError( null );
 	button.disabled = true;
 
+	if ( passwordError ) {
+		passwordError.hidden = true;
+	}
+
 	try {
 		await action();
 	} catch ( error ) {
-		// The browser also reports this when the user closes its dialog.
-		if ( error.name !== 'NotAllowedError' ) {
+		if ( error.passwordError && passwordError ) {
+			passwordError.textContent = error.passwordError;
+			passwordError.hidden = false;
+			root.querySelector( '[data-passkey-password]' ).focus();
+			// The browser also reports this when the user closes its dialog.
+		} else if ( error.name !== 'NotAllowedError' ) {
 			showError(
 				error.name === 'InvalidStateError' ? 'exists' : 'failed'
 			);
@@ -211,6 +224,7 @@ export function initSetup( root ) {
 	}
 
 	const nameInput = root.querySelector( '[data-passkey-name]' );
+	const passwordInput = root.querySelector( '[data-passkey-password]' );
 
 	root.querySelector( '[data-passkey-supported]' ).hidden = false;
 
@@ -218,6 +232,7 @@ export function initSetup( root ) {
 		run( root, addButton, async () => {
 			const publicKey = await getOptions( ajaxUrl, {
 				action: 'bmwp_passkey_register_options',
+				password: passwordInput?.value ?? '',
 				...subject,
 			} );
 			const { response } = await window.navigator.credentials.create( {
@@ -236,12 +251,14 @@ export function initSetup( root ) {
 	);
 
 	// Enter would otherwise save the whole profile.
-	nameInput?.addEventListener( 'keydown', ( event ) => {
-		if ( event.key === 'Enter' ) {
-			event.preventDefault();
-			addButton.click();
-		}
-	} );
+	[ nameInput, passwordInput ].forEach( ( input ) =>
+		input?.addEventListener( 'keydown', ( event ) => {
+			if ( event.key === 'Enter' ) {
+				event.preventDefault();
+				addButton.click();
+			}
+		} )
+	);
 }
 
 export function initAll() {

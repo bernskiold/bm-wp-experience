@@ -1118,3 +1118,55 @@ msgstr ""
 #: views/public/2fa-activation.php
 msgid "Or use an authenticator app"
 msgstr ""
+
+#: src/Modules/Security/Passkeys.php
+msgid "The password is not correct."
+msgstr ""
+
+#. translators: 1. Site Name
+#: src/Modules/Security/Passkeys.php
+#, php-format
+msgid "[%s] A passkey was added to your account"
+msgstr ""
+
+#. translators: 1. Name of the passkey
+#: src/Modules/Security/Passkeys.php
+#, php-format
+msgid "The passkey \"%s\" can now be used to log in to your account."
+msgstr ""
+
+#: src/Modules/Security/Passkeys.php
+msgid "If you did not add it, remove it on your profile and change your password. A new password alone does not remove the passkey."
+msgstr ""
+
+#. translators: 1. Site Name
+#: src/Modules/Security/Passkeys.php
+#, php-format
+msgid "[%s] A passkey was removed from your account"
+msgstr ""
+
+#. translators: 1. Name of the passkey
+#: src/Modules/Security/Passkeys.php
+#, php-format
+msgid "The passkey \"%s\" can no longer be used to log in to your account."
+msgstr ""
+
+#: src/Modules/Security/Passkeys.php
+msgid "If neither you nor an administrator removed it, change your password."
+msgstr ""
+
+#. translators: 1. URL of the profile
+#: src/Modules/Security/Passkeys.php
+#, php-format
+msgid "Your profile: %s"
+msgstr ""
+
+#. translators: 1. Username
+#: src/Modules/Security/Passkeys.php
+#, php-format
+msgid "Username: %s"
+msgstr ""
+
+#: views/admin/passkeys.php
+msgid "Current Password"
+msgstr ""

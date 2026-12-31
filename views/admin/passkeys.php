@@ -77,13 +77,23 @@ use Bernskiold\WP\Experience\Modules\Security\TwoFactorAuthentication;
 			</tr>
 		<?php endif; ?>
 		<?php if ( $can_add ) : ?>
-			<tr data-passkey-supported hidden>
-				<th scope="row"><label for="bmwp-passkey-name"><?php esc_html_e( 'New Passkey Name', 'bm-wp-experience' ); ?></label></th>
-				<td>
-					<input type="text" id="bmwp-passkey-name" class="regular-text" maxlength="100" placeholder="<?php esc_attr_e( 'For example: Work laptop', 'bm-wp-experience' ); ?>" data-passkey-name />
-					<button type="button" class="button" data-passkey-add><?php esc_html_e( 'Add Passkey', 'bm-wp-experience' ); ?></button>
-				</td>
-			</tr>
+			<tbody data-passkey-supported hidden>
+				<tr>
+					<th scope="row"><label for="bmwp-passkey-name"><?php esc_html_e( 'New Passkey Name', 'bm-wp-experience' ); ?></label></th>
+					<td>
+						<input type="text" id="bmwp-passkey-name" class="regular-text" maxlength="100" placeholder="<?php esc_attr_e( 'For example: Work laptop', 'bm-wp-experience' ); ?>" data-passkey-name />
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="bmwp-passkey-password"><?php esc_html_e( 'Current Password', 'bm-wp-experience' ); ?></label></th>
+					<td>
+						<?php // Without a name, so that saving the profile does not send it. ?>
+						<input type="password" id="bmwp-passkey-password" class="regular-text" autocomplete="current-password" aria-describedby="bmwp-passkey-password-error" data-passkey-password />
+						<button type="button" class="button" data-passkey-add><?php esc_html_e( 'Add Passkey', 'bm-wp-experience' ); ?></button>
+						<p id="bmwp-passkey-password-error" class="passkeys-password-error" role="alert" data-passkey-password-error hidden></p>
+					</td>
+				</tr>
+			</tbody>
 		<?php endif; ?>
 	</table>
 </div>

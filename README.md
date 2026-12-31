@@ -302,6 +302,8 @@ two-factor code. This also applies when `BM_WP_REQUIRE_TWO_FACTOR` is on.
 - The first passkey comes with backup codes, unless the user already has them.
 - When `BM_WP_REQUIRE_TWO_FACTOR` is on, users can set up a passkey or an authenticator app at login.
 - Only the user can add a passkey to an account. Administrators can remove passkeys on the page of the user.
+- To add a passkey on the profile, the user enters the current password. Wrong passwords count as [failed sign-ins](#limits-for-failed-sign-ins).
+- The user gets an e-mail when a passkey is added to or removed from the account.
 - A password reset does not remove passkeys. If someone else has had access to an account, remove the passkeys too.
 - Passkeys only work on the domain where they were added. After a change of domain, the site no longer asks for the old ones, and users add new ones. The same applies to a staging copy on another domain.
 - On a network, a passkey from one site also protects the password on the others. There, the user needs a two-factor code or a backup code.

@@ -22,6 +22,8 @@ class PasskeysTest extends WP_Ajax_UnitTestCase {
 	private const USER_VERIFIED = 0x04;
 	private const HAS_KEY       = 0x40;
 
+	private const PASSWORD = 'Anna\'s "right" password';
+
 	private int $editor_id;
 	private int $other_editor_id;
 	private int $admin_id;
@@ -40,9 +42,9 @@ class PasskeysTest extends WP_Ajax_UnitTestCase {
 			throw new Template_Exception( $template, $args );
 		}, 10, 2 );
 
-		$this->editor_id       = self::factory()->user->create( [ 'role' => 'editor' ] );
-		$this->other_editor_id = self::factory()->user->create( [ 'role' => 'editor' ] );
-		$this->admin_id        = self::factory()->user->create( [ 'role' => 'administrator' ] );
+		$this->editor_id       = self::factory()->user->create( [ 'role' => 'editor', 'user_pass' => wp_slash( self::PASSWORD ) ] );
+		$this->other_editor_id = self::factory()->user->create( [ 'role' => 'editor', 'user_pass' => wp_slash( self::PASSWORD ) ] );
+		$this->admin_id        = self::factory()->user->create( [ 'role' => 'administrator', 'user_pass' => wp_slash( self::PASSWORD ) ] );
 
 		$this->device = [
 			'key'         => openssl_pkey_new( [ 'curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC ] ),
@@ -55,6 +57,7 @@ class PasskeysTest extends WP_Ajax_UnitTestCase {
 	public function tear_down(): void {
 		$_POST    = [];
 		$_REQUEST = [];
+		$_SERVER['REMOTE_ADDR'] = '127.0.0.1';
 		force_ssl_admin( false );
 
 		parent::tear_down();
@@ -127,11 +130,15 @@ class PasskeysTest extends WP_Ajax_UnitTestCase {
 		] );
 	}
 
+	private function get_register_options( int $user_id ): array {
+		return $this->profile_request( 'register_options', $user_id, $user_id, [ 'password' => self::PASSWORD ] )['data'];
+	}
+
 	/**
 	 * @return string[] The new backup codes.
 	 */
 	private function register( int $user_id, string $name = 'Laptop' ): array {
-		$options  = $this->profile_request( 'register_options', $user_id, $user_id )['data'];
+		$options  = $this->get_register_options( $user_id );
 		$response = $this->profile_request( 'register', $user_id, $user_id, [
 			'name'       => $name,
 			'credential' => $this->create_credential( $options ),
@@ -149,11 +156,11 @@ class PasskeysTest extends WP_Ajax_UnitTestCase {
 	 * @return Template_Exception|WP_User The screen for the second step, or the user.
 	 */
 	private function sign_in_with_password( int $user_id ) {
-		wp_set_password( 'the right password', $user_id );
+		wp_set_password( wp_slash( self::PASSWORD ), $user_id );
 		$_POST = [];
 
 		try {
-			return wp_signon( [ 'user_login' => get_userdata( $user_id )->user_login, 'user_password' => 'the right password', 'remember' => false ] );
+			return wp_signon( [ 'user_login' => get_userdata( $user_id )->user_login, 'user_password' => wp_slash( self::PASSWORD ), 'remember' => false ] );
 		} catch ( Template_Exception $template ) {
 			return $template;
 		}
@@ -210,13 +217,55 @@ class PasskeysTest extends WP_Ajax_UnitTestCase {
 	}
 
 	public function test_nobody_can_add_a_passkey_for_someone_else(): void {
-		$response = $this->profile_request( 'register_options', $this->admin_id, $this->editor_id );
+		$response = $this->profile_request( 'register_options', $this->admin_id, $this->editor_id, [ 'password' => self::PASSWORD ] );
 
 		$this->assertFalse( $response['success'] );
 	}
 
+	public function test_adding_a_passkey_needs_the_password(): void {
+		foreach ( [ [], [ 'password' => '' ], [ 'password' => 'wrong' ], [ 'password' => [ self::PASSWORD ] ] ] as $fields ) {
+			$response = $this->profile_request( 'register_options', $this->editor_id, $this->editor_id, $fields );
+
+			$this->assertFalse( $response['success'] );
+			$this->assertSame( [ 'password_error' ], array_keys( $response['data'] ), 'There is no challenge to continue with.' );
+		}
+	}
+
+	public function test_guessing_the_password_on_the_profile_is_limited(): void {
+		$_SERVER['REMOTE_ADDR'] = '192.0.2.10';
+
+		for ( $i = 0; $i < 5; $i++ ) {
+			$this->profile_request( 'register_options', $this->editor_id, $this->editor_id, [ 'password' => "guess {$i}" ] );
+		}
+
+		$response = $this->profile_request( 'register_options', $this->editor_id, $this->editor_id, [ 'password' => self::PASSWORD ] );
+		$this->assertFalse( $response['success'] );
+		$this->assertStringContainsString( 'Too many failed', $response['data']['password_error'] );
+	}
+
+	public function test_the_user_gets_an_email_about_each_change(): void {
+		$email = get_userdata( $this->editor_id )->user_email;
+
+		reset_phpmailer_instance();
+		$this->register( $this->editor_id, 'Work laptop' );
+		$mailer = tests_retrieve_phpmailer_instance();
+		$this->assertCount( 1, $mailer->mock_sent );
+		$this->assertSame( $email, $mailer->get_recipient( 'to' )->address );
+		$this->assertStringContainsString( 'was added', $mailer->get_sent()->subject );
+		$this->assertStringContainsString( 'Work laptop', $mailer->get_sent()->body );
+
+		// Someone else removes it, and the owner is the one to tell.
+		reset_phpmailer_instance();
+		$remover = is_multisite() ? $this->editor_id : $this->admin_id;
+		$this->profile_request( 'delete', $remover, $this->editor_id, [ 'passkey' => array_key_first( Passkeys::get_passkeys( $this->editor_id ) ) ] );
+		$mailer = tests_retrieve_phpmailer_instance();
+		$this->assertCount( 1, $mailer->mock_sent );
+		$this->assertSame( $email, $mailer->get_recipient( 'to' )->address );
+		$this->assertStringContainsString( 'was removed', $mailer->get_sent()->subject );
+	}
+
 	public function test_a_challenge_only_works_for_the_user_who_asked(): void {
-		$options  = $this->profile_request( 'register_options', $this->editor_id, $this->editor_id )['data'];
+		$options  = $this->get_register_options( $this->editor_id );
 		$response = $this->profile_request( 'register', $this->other_editor_id, $this->other_editor_id, [
 			'credential' => $this->create_credential( $options ),
 		] );
@@ -229,7 +278,7 @@ class PasskeysTest extends WP_Ajax_UnitTestCase {
 	 * @dataProvider invalid_registrations
 	 */
 	public function test_invalid_registrations_are_refused( array $overrides ): void {
-		$options  = $this->profile_request( 'register_options', $this->editor_id, $this->editor_id )['data'];
+		$options  = $this->get_register_options( $this->editor_id );
 		$response = $this->profile_request( 'register', $this->editor_id, $this->editor_id, [
 			'credential' => $this->create_credential( $options, $overrides ),
 		] );

@@ -1188,3 +1188,55 @@ msgstr "Skapa en lösennyckel"
 #: views/public/2fa-activation.php
 msgid "Or use an authenticator app"
 msgstr "Eller använd en autentiseringsapp"
+
+#: src/Modules/Security/Passkeys.php
+msgid "The password is not correct."
+msgstr "Lösenordet är inte rätt."
+
+#. translators: 1. Site Name
+#: src/Modules/Security/Passkeys.php
+#, php-format
+msgid "[%s] A passkey was added to your account"
+msgstr "[%s] En lösennyckel har lagts till i ditt konto"
+
+#. translators: 1. Name of the passkey
+#: src/Modules/Security/Passkeys.php
+#, php-format
+msgid "The passkey \"%s\" can now be used to log in to your account."
+msgstr "Lösennyckeln \"%s\" kan nu användas för att logga in på ditt konto."
+
+#: src/Modules/Security/Passkeys.php
+msgid "If you did not add it, remove it on your profile and change your password. A new password alone does not remove the passkey."
+msgstr "Om du inte har lagt till den, ta bort den på din profil och byt lösenord. Det räcker inte att bara byta lösenord, eftersom lösennyckeln då finns kvar."
+
+#. translators: 1. Site Name
+#: src/Modules/Security/Passkeys.php
+#, php-format
+msgid "[%s] A passkey was removed from your account"
+msgstr "[%s] En lösennyckel har tagits bort från ditt konto"
+
+#. translators: 1. Name of the passkey
+#: src/Modules/Security/Passkeys.php
+#, php-format
+msgid "The passkey \"%s\" can no longer be used to log in to your account."
+msgstr "Lösennyckeln \"%s\" kan inte längre användas för att logga in på ditt konto."
+
+#: src/Modules/Security/Passkeys.php
+msgid "If neither you nor an administrator removed it, change your password."
+msgstr "Om varken du eller en administratör har tagit bort den, byt lösenord."
+
+#. translators: 1. URL of the profile
+#: src/Modules/Security/Passkeys.php
+#, php-format
+msgid "Your profile: %s"
+msgstr "Din profil: %s"
+
+#. translators: 1. Username
+#: src/Modules/Security/Passkeys.php
+#, php-format
+msgid "Username: %s"
+msgstr "Användarnamn: %s"
+
+#: views/admin/passkeys.php
+msgid "Current Password"
+msgstr "Nuvarande lösenord"
