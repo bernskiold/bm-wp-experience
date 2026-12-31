@@ -2,12 +2,6 @@
 
 All notable changes to this project will be documented in this file. This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
-
-### Added
-
-* Passkeys: users can log in with a fingerprint, face or device PIN instead of a password and a two-factor code. They add passkeys on their profile, or at login when two-factor is required. Adding one on the profile needs the current password, and the user gets an e-mail when a passkey is added or removed. The password of a user with a passkey then needs a second step: the passkey, a two-factor code or a backup code. Needs HTTPS. Telemetry reports added and removed passkeys, and the access review shows how many each user has. See "Passkeys" in the README.
-
 ## 4.1.0 - 2026-12-30
 
 **Read this before you update.** Several protections are on by default, and some need a step from you.
